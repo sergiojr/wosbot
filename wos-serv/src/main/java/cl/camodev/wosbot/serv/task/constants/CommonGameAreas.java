@@ -65,8 +65,8 @@ public interface CommonGameAreas {
 
         /** Wilderness tab button in left menu */
         DTOArea LEFT_MENU_WILDERNESS_TAB = new DTOArea(
-                        new DTOPoint(320, 270),
-                        new DTOPoint(340, 270));
+                        new DTOPoint(220, 270),
+                        new DTOPoint(240, 270));
 
         /** Point for closing left menu (tap on city tab area) */
         DTOPoint LEFT_MENU_CLOSE_CITY = new DTOPoint(110, 270);
