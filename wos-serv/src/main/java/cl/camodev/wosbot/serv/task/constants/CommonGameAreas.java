@@ -34,10 +34,10 @@ public interface CommonGameAreas {
                         new DTOPoint(24, 24),
                         new DTOPoint(61, 61));
 
-        /** Stamina icon button in profile screen */
+        /** Stamina icon button*/
         DTOArea STAMINA_BUTTON = new DTOArea(
-                        new DTOPoint(223, 1101),
-                        new DTOPoint(244, 1123));
+                        new DTOPoint(10, 100),
+                        new DTOPoint(80, 110));
 
         /** OCR region for reading current stamina fraction (e.g., "45/120") */
         DTOArea STAMINA_OCR_AREA = new DTOArea(

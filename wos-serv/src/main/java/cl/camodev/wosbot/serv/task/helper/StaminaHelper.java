@@ -105,17 +105,6 @@ public class StaminaHelper {
      * If OCR fails to read stamina, the service value remains unchanged.
      */
     public void updateStaminaFromProfile() {
-        logDebug("Opening profile to update stamina");
-
-        // Navigate to profile screen
-        emuManager.tapAtRandomPoint(
-                emulatorNumber,
-                CommonGameAreas.PROFILE_AVATAR.topLeft(),
-                CommonGameAreas.PROFILE_AVATAR.bottomRight(),
-                1,
-                500 // Wait for profile screen to open
-        );
-
         // Open stamina details
         emuManager.tapAtRandomPoint(
                 emulatorNumber,
@@ -143,7 +132,6 @@ public class StaminaHelper {
         }
 
         // Navigate back
-        emuManager.tapBackButton(emulatorNumber);
         emuManager.tapBackButton(emulatorNumber);
     }
 
