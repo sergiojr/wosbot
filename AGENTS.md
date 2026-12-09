@@ -20,7 +20,7 @@
 
 ## Session / process hygiene
 - Branch flow: work in `feature/*`, integrate into `dev` (during the left-menu task dev tip was c51c20df "wos_1.34 update left menu"), squash commits only when the user explicitly asks; separate commits otherwise. Before a commit remove `.git/index.lock` (appears from parallel git processes) and run the whole commit in one sequential PowerShell call to avoid the lock race.
-- After finishing a task delete session checkpoints: `git for-each-ref refs/cline/checkpoints | % { git update-ref -d $_ }` (plus the `.git/refs/cline` folder). Verify tree cleanliness with `git status --porcelain | Measure-Object` (`dirty=N`) and `git log --oneline -3`.
+- Session checkpoint refs (`refs/cline/checkpoints/*`) are created by the agent harness while files are changed but NOT committed. On `dev` this is expected (incremental commits in a public branch are bad, so edits stay uncommitted between squashes) — harmless, but delete them before leaving the tree if they bother you (one-liner in `AGENTS.local.md`). On `feature/*` branches the normal flow is to commit each change, so checkpoint refs should not accumulate; if any appear after a commit, delete the same way.
 - Do not commit generated `**/bin`, `*.classpath`, javac logs, `log/`, `temp/` (see .gitignore).
 
 ## Code facts (stable across environments)
