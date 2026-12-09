@@ -68,29 +68,16 @@ public class TundraTrekTask extends DelayedTask {
     private boolean navigateToTrekSupplies() {
         logInfo("Navigating to Tundra Trek Supplies...");
 
-        // Open left menu on city section
-        marchHelper.openLeftMenuCitySection(true);
-
-        for (int i = 0; i < 5; i++) { // Try up to 5 times (swipes)
-            DTOImageSearchResult trekSupplies = templateSearchHelper.searchTemplate(
-                    EnumTemplates.TUNDRA_TREK_SUPPLIES,
-                    SearchConfigConstants.DEFAULT_SINGLE);
-
-            if (trekSupplies.isFound()) {
-                logInfo("Found the Tundra Trek Supplies button.");
-                tapPoint(trekSupplies.getPoint());
-                sleepTask(1000);
-
-                // Open supplies claim screen
-                tapRandomPoint(new DTOPoint(500, 29), new DTOPoint(590, 49));
-                sleepTask(2000);
-                return true;
-            } else {
-                logInfo("Tundra Trek Supplies not visible. Swiping down to search... (Attempt " + (i + 1) + "/5)");
-                swipe(new DTOPoint(320, 765), new DTOPoint(50, 500));
-                sleepTask(1000);
-            }
+        // Open left menu on city section and tap Tundra Trek Supplies shortcut (scroll config from structure)
+        if (!leftMenuHelper.openAndTapShortcut(leftMenu.tundraTrekItem())) {
+            return false;
         }
-        return false;
+        logInfo("Found the Tundra Trek Supplies button.");
+        sleepTask(1000);
+
+        // Open supplies claim screen
+        tapRandomPoint(new DTOPoint(500, 29), new DTOPoint(590, 49));
+        sleepTask(2000);
+        return true;
     }
 }

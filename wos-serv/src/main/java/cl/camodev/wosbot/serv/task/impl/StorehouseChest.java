@@ -147,19 +147,11 @@ public class StorehouseChest extends DelayedTask {
     private boolean openStorehouse() {
         logDebug("Navigating to Storehouse");
 
-        marchHelper.openLeftMenuCitySection(true);
-
-        DTOImageSearchResult researchCenter = templateSearchHelper.searchTemplate(
-                EnumTemplates.GAME_HOME_SHORTCUTS_RESEARCH_CENTER,
-                SearchConfigConstants.DEFAULT_SINGLE);
-
-        if (!researchCenter.isFound()) {
-            logError("Research Center shortcut not found.");
+        if (!leftMenuHelper.openAndTapShortcut(leftMenu.researchCenterItem())) {
             return false;
         }
 
         logDebug("Tapping Research Center");
-        tapPoint(researchCenter.getPoint());
         sleepTask(1000); // Wait for Research Center to open
 
         // Navigate to Storehouse

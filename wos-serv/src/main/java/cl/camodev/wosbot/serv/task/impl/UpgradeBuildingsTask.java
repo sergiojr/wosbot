@@ -128,7 +128,7 @@ public class UpgradeBuildingsTask extends DelayedTask {
 
             // reschedule based on busy queues (now including troop training times)
             rescheduleBasedOnBusyQueues(updatedResults);
-            marchHelper.closeLeftMenu();
+            leftMenuHelper.close();
         } else {
             // No idle queues, reschedule based on shortest busy queue
             rescheduleBasedOnBusyQueues(queueResults);

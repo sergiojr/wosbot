@@ -92,25 +92,10 @@ public class TundraTrekAutoTask extends DelayedTask {
     private boolean navigateToTundraMenu() {
         logInfo("Navigating to Tundra menu");
 
-        // Open side menu
-        marchHelper.openLeftMenuCitySection(true);
-
-        // Scroll to bring Tundra menu into view
-        swipe(SCROLL_START_POINT, SCROLL_END_POINT);
-        sleepTask(1300);
-
-        // Search for Tundra Trek icon with retries
-        DTOImageSearchResult tundraIcon = templateSearchHelper.searchTemplate(
-                EnumTemplates.LEFT_MENU_TUNDRA_TREK_BUTTON,
-                SearchConfigConstants.SINGLE_WITH_RETRIES);
-
-        if (!tundraIcon.isFound()) {
-            logWarning("Tundra Trek icon not found. Verify template exists: templates/leftmenu/tundraTrek.png");
+        // Open left menu on the city tab, scroll (structure config) and tap the Tundra Trek icon
+        if (!leftMenuHelper.openAndTapShortcut(leftMenu.tundraTrekItem())) {
             return false;
         }
-
-        // Tap icon and verify navigation
-        tapPoint(tundraIcon.getPoint());
         sleepTask(1500);
 
         logInfo("Successfully entered Tundra Trek event");

@@ -260,20 +260,10 @@ public class ArenaTask extends DelayedTask {
      * @return true if navigation succeeded, false otherwise
      */
     private boolean navigateToArena() {
-        // Open left menu on city section
-        marchHelper.openLeftMenuCitySection(true);
-
-        logInfo("Searching for Marksman Camp shortcut");
-        DTOImageSearchResult marksmanResult = templateSearchHelper.searchTemplate(
-                EnumTemplates.GAME_HOME_SHORTCUTS_MARKSMAN,
-                SearchConfig.builder().build());
-
-        if (!marksmanResult.isFound()) {
-            logError("Marksman camp shortcut not found.");
+        // Open left menu on the city tab and tap the Marksman Camp shortcut (scroll config from structure)
+        if (!leftMenuHelper.openAndTapShortcut(leftMenu.marksmanCampItem())) {
             return false;
         }
-
-        tapPoint(marksmanResult.getPoint());
         sleepTask(1000); // Wait for Marksman Camp to load
 
         logInfo("Entering arena");

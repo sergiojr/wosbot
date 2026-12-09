@@ -335,7 +335,7 @@ public class TrainingTask extends DelayedTask {
      * @return List of QueueInfo containing status for each configured queue
      */
     private List<QueueInfo> analyzeAllQueues() {
-        marchHelper.openLeftMenuCitySection(true);
+        leftMenuHelper.open("cityTab");
         List<QueueInfo> result = new ArrayList<>();
 
         emuManager.captureScreenshotViaADB(EMULATOR_NUMBER);
@@ -350,7 +350,7 @@ public class TrainingTask extends DelayedTask {
         }
 
         result = retryUnknownQueues(result);
-        marchHelper.closeLeftMenu();
+        leftMenuHelper.close();
         return result;
     }
 
@@ -379,7 +379,7 @@ public class TrainingTask extends DelayedTask {
 
             logInfo("Retry attempt " + attempt + "/" + MAX_QUEUE_STATUS_RETRIES);
 
-            marchHelper.openLeftMenuCitySection(true);
+            leftMenuHelper.open("cityTab");
             emuManager.captureScreenshotViaADB(EMULATOR_NUMBER);
 
             unknownIndices = retryUnknownQueuesOnce(initialResults, unknownIndices);
@@ -637,7 +637,7 @@ public class TrainingTask extends DelayedTask {
                     nextReadyTime.get().format(DATETIME_FORMATTER));
 
             reschedule(nextReadyTime.get());
-            marchHelper.closeLeftMenu();
+            leftMenuHelper.close();
             return true;
         } else {
             logWarning("All queues TRAINING but couldn't determine next ready time. Continuing.");
@@ -967,7 +967,7 @@ public class TrainingTask extends DelayedTask {
      */
     private LocalDateTime trainSingleQueue(QueueInfo queue) {
         navigationHelper.ensureCorrectScreenLocation(EnumStartLocation.HOME);
-        marchHelper.openLeftMenuCitySection(true);
+        leftMenuHelper.open("cityTab");
 
         promotionCompletionTime = null;
         isPromotionTraining = false;

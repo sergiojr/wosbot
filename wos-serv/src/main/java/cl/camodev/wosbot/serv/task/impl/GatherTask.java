@@ -341,11 +341,11 @@ public class GatherTask extends DelayedTask {
     private void processGatherType(GatherType gatherType) {
         logInfo(String.format("Processing %s gathering.", gatherType.name()));
 
-        marchHelper.openLeftMenuCitySection(false);
+        leftMenuHelper.open("wildernessTab");
 
         ActiveMarchResult result = checkActiveMarch(gatherType);
 
-        marchHelper.closeLeftMenu();
+        leftMenuHelper.close();
 
         if (result.isActive()) {
             logInfo(String.format("%s march is active. Returns in: %s",

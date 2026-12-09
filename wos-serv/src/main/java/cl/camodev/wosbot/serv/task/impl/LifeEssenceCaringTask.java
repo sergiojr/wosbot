@@ -113,38 +113,10 @@ public class LifeEssenceCaringTask extends DelayedTask {
 		logInfo("Navigating to Life Essence menu");
 
 		// Open side menu
-		marchHelper.openLeftMenuCitySection(true);
-
-		// Scroll down to reveal Life Essence menu
-		logDebug("Scrolling to reveal Life Essence menu");
-		swipe(MENU_SCROLL_START, MENU_SCROLL_END);
-		sleepTask(1000); // Wait for scroll to settle
-
-		// Search for Life Essence menu option
-		DTOImageSearchResult lifeEssenceMenu = templateSearchHelper.searchTemplate(
-				EnumTemplates.LIFE_ESSENCE_MENU,
-				SearchConfig.builder().build());
-
-		// Try second swipe if not found
-		if (!lifeEssenceMenu.isFound()) {
-			logDebug("Life Essence menu not visible. Trying second swipe.");
-			swipe(MENU_SCROLL_START, MENU_SCROLL_END);
-			sleepTask(1000); // Wait for scroll
-
-			lifeEssenceMenu = templateSearchHelper.searchTemplate(
-					EnumTemplates.LIFE_ESSENCE_MENU,
-					SearchConfig.builder().build());
-		}
-
-		if (!lifeEssenceMenu.isFound()) {
-			logWarning("Life Essence menu not found after scrolling");
-			return false;
-		}
-
-		// Open Life Essence menu
-		logInfo("Life Essence menu found. Opening.");
-		tapPoint(lifeEssenceMenu.getPoint());
-		sleepTask(3000); // Wait for menu to fully load
+        if (!leftMenuHelper.openAndTapShortcut(leftMenu.lifeEssenceMenuItem())) {
+		return false;
+	}
+	sleepTask(3000); // Wait for menu to fully load
 
 		// Back out twice to close the overview screen
 		logDebug("Closing overview screen (2x back button)");

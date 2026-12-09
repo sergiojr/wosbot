@@ -597,7 +597,7 @@ public class IntelligenceTask extends DelayedTask {
 
 	private MarchesAvailable getMarchesAvailable() {
 		// Open active marches panel
-		marchHelper.openLeftMenuCitySection(false);
+		leftMenuHelper.open("wildernessTab");
 
 		DTOTesseractSettings settings = DTOTesseractSettings.builder()
 				.setAllowedChars("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")

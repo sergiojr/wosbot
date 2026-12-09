@@ -206,23 +206,14 @@ public class ExpertsRomulusTagTask extends DelayedTask {
     private boolean navigateToRomulusIcon() {
         logDebug("Navigating camera to Romulus icon via Infirmary");
 
-        // Open left menu on city section
-        marchHelper.openLeftMenuCitySection(true);
-
-        // Search for Research Center shortcut
-        DTOImageSearchResult researchCenter = templateSearchHelper.searchTemplate(
-                EnumTemplates.GAME_HOME_SHORTCUTS_RESEARCH_CENTER,
-                SearchConfigConstants.DEFAULT_SINGLE);
-
-        if (!researchCenter.isFound()) {
-            logWarning("Research Center shortcut not found in left menu");
+        // Open left menu on city section and tap Research Center shortcut
+        if (!leftMenuHelper.openAndTapShortcut(leftMenu.researchCenterItem())) {
             rescheduleForNavigationRetry();
-            marchHelper.closeLeftMenu();
+            leftMenuHelper.close();
             return false;
         }
 
         logDebug("Opening Research Center view");
-        tapPoint(researchCenter.getPoint());
         sleepTask(500); // Wait for city view to load
 
         logDebug("Tapping Infirmary to move camera");

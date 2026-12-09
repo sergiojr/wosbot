@@ -20,6 +20,9 @@ import cl.camodev.wosbot.serv.ocr.BotTextRecognitionProvider;
 import cl.camodev.wosbot.serv.task.constants.CommonOCRSettings;
 import cl.camodev.wosbot.serv.task.helper.*;
 import cl.camodev.wosbot.serv.task.impl.ArenaTask;
+import cl.camodev.wosbot.serv.screen.LeftMenu;
+import cl.camodev.wosbot.serv.task.helper.LeftMenuHelper;
+import cl.camodev.wosbot.serv.screen.LeftMenuLoader;
 import cl.camodev.wosbot.serv.task.impl.BearTrapTask;
 import cl.camodev.wosbot.serv.task.impl.InitializeTask;
 
@@ -104,6 +107,8 @@ public abstract class DelayedTask implements Runnable, Delayed {
     protected TemplateSearchHelper templateSearchHelper;
     protected StaminaHelper staminaHelper;
     protected MarchHelper marchHelper;
+    protected LeftMenu leftMenu;
+    protected LeftMenuHelper leftMenuHelper;
     protected IntelScreenHelper intelScreenHelper;
     protected AllianceHelper allianceHelper;
     protected EventHelper eventHelper;
@@ -137,8 +142,10 @@ public abstract class DelayedTask implements Runnable, Delayed {
 
         // Initialize game helpers
         this.templateSearchHelper = new TemplateSearchHelper(emuManager, EMULATOR_NUMBER, profile);
+        this.leftMenu = LeftMenuLoader.load();
+        this.leftMenuHelper = new LeftMenuHelper(emuManager, EMULATOR_NUMBER, templateSearchHelper, profile, leftMenu);
         this.navigationHelper = new NavigationHelper(emuManager, EMULATOR_NUMBER, profile);
-        this.marchHelper = new MarchHelper(emuManager, EMULATOR_NUMBER, stringHelper, profile);
+        this.marchHelper = new MarchHelper(emuManager, EMULATOR_NUMBER, stringHelper, profile, leftMenuHelper);
         this.staminaHelper = new StaminaHelper(emuManager, EMULATOR_NUMBER, integerHelper, durationHelper, profile,
                 marchHelper);
         this.intelScreenHelper = new IntelScreenHelper(emuManager, EMULATOR_NUMBER, templateSearchHelper,

@@ -299,27 +299,14 @@ public class ExpertsRomulusTroopsTask extends DelayedTask {
     private boolean navigateToTroopBuilding(EnumTemplates troopTemplate, String troopType) {
         logDebug("Navigating to " + troopType + " building");
 
-        // Open left menu on city section
-        marchHelper.openLeftMenuCitySection(true);
-
-        // Search for troop building shortcut
-        DTOImageSearchResult troopChoice = templateSearchHelper.searchTemplate(
-                troopTemplate,
-                TemplateSearchHelper.SearchConfig.builder()
-                        .withMaxAttempts(3)
-                        .withThreshold(90)
-                        .withDelay(300L)
-                        .build());
-
-        if (!troopChoice.isFound()) {
-            logWarning(troopType + " building shortcut not found in left menu");
+        // Open left menu on city section and tap troop building shortcut
+        if (!leftMenuHelper.openAndTapShortcut(leftMenu.itemByTemplate(troopTemplate.name()).orElse(null))) {
             rescheduleForNavigationRetry();
-            marchHelper.closeLeftMenu();
+            leftMenuHelper.close();
             return false;
         }
 
         logDebug("Opening " + troopType + " building view");
-        tapPoint(troopChoice.getPoint());
         sleepTask(1000); // Wait for camera to move to building
 
         return true;

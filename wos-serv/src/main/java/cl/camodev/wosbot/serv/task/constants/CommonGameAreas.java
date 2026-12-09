@@ -50,31 +50,6 @@ public interface CommonGameAreas {
                         new DTOPoint(590, 1245));
 
         // ========================================================================
-        // LEFT MENU AREAS
-        // ========================================================================
-
-        /** Trigger area for opening the left menu */
-        DTOArea LEFT_MENU_TRIGGER = new DTOArea(
-                        new DTOPoint(8, 538),
-                        new DTOPoint(8, 560));
-
-        /** City tab button in left menu */
-        DTOArea LEFT_MENU_CITY_TAB = new DTOArea(
-                        new DTOPoint(100, 270),
-                        new DTOPoint(120, 270));
-
-        /** Wilderness tab button in left menu */
-        DTOArea LEFT_MENU_WILDERNESS_TAB = new DTOArea(
-                        new DTOPoint(220, 270),
-                        new DTOPoint(240, 270));
-
-        /** Point for closing left menu (tap on city tab area) */
-        DTOPoint LEFT_MENU_CLOSE_CITY = new DTOPoint(110, 270);
-
-        /** Point for closing left menu (tap outside menu area) */
-        DTOPoint LEFT_MENU_CLOSE_OUTSIDE = new DTOPoint(463, 548);
-
-        // ========================================================================
         // MARCH SLOT COORDINATES
         // ========================================================================
 

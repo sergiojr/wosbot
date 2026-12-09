@@ -90,26 +90,13 @@ public class DailyLabyrinthTask extends DelayedTask {
     private boolean navigateToLabyrinthMenu() {
         logInfo("Navigating to the Labyrinth menu...");
 
-        // Open side menu
-        marchHelper.openLeftMenuCitySection(true);
-
-        // Scroll down to find labyrinth
-        swipe(SCROLL_START_POINT, SCROLL_END_POINT);
-        sleepTask(SCROLL_DELAY);
-
-        // Search for labyrinth in menu
-        DTOImageSearchResult labyrinthResult = templateSearchHelper.searchTemplate(
-                EnumTemplates.LEFT_MENU_LABYRINTH_BUTTON,
-                SearchConfigConstants.DEFAULT_SINGLE);
-        if (labyrinthResult.isFound()) {
-            tapPoint(labyrinthResult.getPoint());
-            sleepTask(LABYRINTH_LOAD_DELAY);
-            logInfo("Successfully navigated to the Labyrinth menu.");
-            return true;
-        } else {
-            logWarning("Labyrinth menu item not found.");
+        // Open side menu and scroll to find and tap the labyrinth shortcut (scroll config from structure)
+        if (!leftMenuHelper.openAndTapShortcut(leftMenu.labyrinthItem())) {
             return false;
         }
+        sleepTask(LABYRINTH_LOAD_DELAY);
+        logInfo("Successfully navigated to the Labyrinth menu.");
+        return true;
     }
 
     // =========================== CHALLENGE EXECUTION ===========================

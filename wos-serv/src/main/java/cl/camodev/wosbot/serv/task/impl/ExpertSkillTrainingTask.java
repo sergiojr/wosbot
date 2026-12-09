@@ -40,28 +40,11 @@ public class ExpertSkillTrainingTask extends DelayedTask {
             return;
         }
 
-        // Navigate to experts screen
-        marchHelper.openLeftMenuCitySection(true);
-
-        int maxScrollAttempts = 5;
-        DTOImageSearchResult trainingExpertButton = null;
-        for (int attempt = 1; attempt <= maxScrollAttempts; attempt++) {
-            swipe(new DTOPoint(255, 477), new DTOPoint(255, 400));
-            sleepTask(500);
-            trainingExpertButton = templateSearchHelper.searchTemplate(
-                    EnumTemplates.LEFT_MENU_EXPERT_TRAINING_BUTTON,
-                    SearchConfig.builder().build());
-            if (trainingExpertButton.isFound()) {
-                break;
-            }
-
-        }
-        if (!trainingExpertButton.isFound()) {
-            logInfo("No training expert found, ending task.");
+        // Navigate to experts screen: open left menu on the city tab and tap the Expert Training shortcut (scroll config from structure)
+        if (!leftMenuHelper.openAndTapShortcut(leftMenu.expertTrainingItem())) {
             reschedule(LocalDateTime.now().plusMinutes(10));
             return;
         }
-        tapPoint(trainingExpertButton.getPoint());
         sleepTask(2000);
 
         DTOImageSearchResult speedUpButton = templateSearchHelper.searchTemplate(

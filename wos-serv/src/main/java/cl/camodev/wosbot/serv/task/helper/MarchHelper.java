@@ -7,6 +7,7 @@ import cl.camodev.wosbot.logging.ProfileLogger;
 import cl.camodev.wosbot.ot.DTOPoint;
 import cl.camodev.wosbot.ot.DTOProfiles;
 import cl.camodev.wosbot.serv.task.constants.CommonGameAreas;
+import cl.camodev.wosbot.serv.task.helper.LeftMenuHelper;
 import net.sourceforge.tess4j.TesseractException;
 
 import java.io.IOException;
@@ -37,6 +38,7 @@ public class MarchHelper {
     private final EmulatorManager emuManager;
     private final String emulatorNumber;
     private final TextRecognitionRetrier<String> stringHelper;
+    private final LeftMenuHelper leftMenuHelper;
     private final ProfileLogger logger;
 
     /**
@@ -51,10 +53,12 @@ public class MarchHelper {
             EmulatorManager emuManager,
             String emulatorNumber,
             TextRecognitionRetrier<String> stringHelper,
-            DTOProfiles profile) {
+            DTOProfiles profile,
+            LeftMenuHelper leftMenuHelper) {
         this.emuManager = emuManager;
         this.emulatorNumber = emulatorNumber;
         this.stringHelper = stringHelper;
+        this.leftMenuHelper = leftMenuHelper;
         this.logger = new ProfileLogger(MarchHelper.class, profile);
     }
 
@@ -75,14 +79,14 @@ public class MarchHelper {
      * @return true if at least one march is idle, false if all are busy or on error
      */
     public boolean checkMarchesAvailable() {
-        openLeftMenuCitySection(false); // Open wilderness tab
+        leftMenuHelper.open("wildernessTab"); // Open wilderness tab
         
         try {
             for (int marchSlot = 0; marchSlot < TOTAL_MARCH_SLOTS; marchSlot++) {
                 if (isMarchSlotIdle(marchSlot)) {
                     int slotNumber = TOTAL_MARCH_SLOTS - marchSlot;
                     logger.info("Idle march detected in slot " + slotNumber);
-                    closeLeftMenu();
+                    leftMenuHelper.close();
                     return true;
                 }
                 
@@ -91,12 +95,12 @@ public class MarchHelper {
             }
         } catch (Exception e) {
             logger.error("Error while checking marches: " + e.getMessage());
-            closeLeftMenu();
+            leftMenuHelper.close();
             return false;
         }
         
         logger.info("No idle marches detected in any of the " + TOTAL_MARCH_SLOTS + " slots");
-        closeLeftMenu();
+        leftMenuHelper.close();
         return false;
     }
 
@@ -186,77 +190,4 @@ public class MarchHelper {
         }
     }
 
-    /**
-     * Opens the left menu and navigates to the specified tab.
-     * 
-     * <p>The left menu contains two tabs:
-     * <ul>
-     *   <li><b>City tab</b>: Shows city buildings and upgrades</li>
-     *   <li><b>Wilderness tab</b>: Shows march slots and resource info</li>
-     * </ul>
-     * 
-     * @param cityTab true to open city tab, false to open wilderness tab
-     */
-    public void openLeftMenuCitySection(boolean cityTab) {
-        logger.debug("Opening left menu - " + (cityTab ? "City" : "Wilderness") + " tab");
-        
-        // Trigger left menu (tap multiple times for reliability)
-        emuManager.tapAtRandomPoint(
-                emulatorNumber,
-                CommonGameAreas.LEFT_MENU_TRIGGER.topLeft(),
-                CommonGameAreas.LEFT_MENU_TRIGGER.bottomRight(),
-                3,      // Multiple taps
-                400     // Delay between taps
-        );
-        
-        // Select appropriate tab
-        if (cityTab) {
-            emuManager.tapAtRandomPoint(
-                    emulatorNumber,
-                    CommonGameAreas.LEFT_MENU_CITY_TAB.topLeft(),
-                    CommonGameAreas.LEFT_MENU_CITY_TAB.bottomRight(),
-                    3,      // Multiple taps for reliability
-                    100     // Short delay between taps
-            );
-        } else {
-            emuManager.tapAtRandomPoint(
-                    emulatorNumber,
-                    CommonGameAreas.LEFT_MENU_WILDERNESS_TAB.topLeft(),
-                    CommonGameAreas.LEFT_MENU_WILDERNESS_TAB.bottomRight(),
-                    3,      // Multiple taps for reliability
-                    100     // Short delay between taps
-            );
-        }
-    }
-
-    /**
-     * Closes the left menu by tapping on designated close points.
-     * 
-     * <p>Uses a two-step close sequence:
-     * <ol>
-     *   <li>Tap city tab area to deselect current tab</li>
-     *   <li>Tap outside menu area to fully close menu</li>
-     * </ol>
-     */
-    public void closeLeftMenu() {
-        logger.debug("Closing left menu");
-        
-        // First tap: deselect tab
-        emuManager.tapAtPoint(emulatorNumber, CommonGameAreas.LEFT_MENU_CLOSE_CITY);
-        
-        try {
-            Thread.sleep(500); // Wait for menu transition
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-        
-        // Second tap: close menu completely
-        emuManager.tapAtPoint(emulatorNumber, CommonGameAreas.LEFT_MENU_CLOSE_OUTSIDE);
-        
-        try {
-            Thread.sleep(500); // Wait for menu to close
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-    }
 }

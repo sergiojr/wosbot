@@ -1,7 +1,6 @@
 package cl.camodev.wosbot.serv.task.impl;
 
 import java.time.LocalDateTime;
-import java.util.Comparator;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -39,8 +38,6 @@ import cl.camodev.wosbot.serv.task.constants.SearchConfigConstants;
 public class WarAcademyTask extends DelayedTask {
 
     // ========== Navigation Coordinates ==========
-    private static final DTOPoint LEFT_MENU_SWIPE_START = new DTOPoint(255, 477);
-    private static final DTOPoint LEFT_MENU_SWIPE_END = new DTOPoint(255, 425);
     private static final DTOPoint BUILDING_TAP_CENTER = new DTOPoint(360, 790);
 
     // ========== War Academy UI Coordinates ==========
@@ -54,7 +51,6 @@ public class WarAcademyTask extends DelayedTask {
     private static final DTOPoint CONFIRM_BUTTON = new DTOPoint(358, 828);
 
     // ========== Constants ==========
-    private static final int MIN_RESEARCH_CENTERS_REQUIRED = 2;
     private static final int BUILDING_TAP_COUNT = 5;
     private static final int BUILDING_TAP_DELAY = 100;
     private static final int RETRY_DELAY_MINUTES = 5;
@@ -115,51 +111,28 @@ public class WarAcademyTask extends DelayedTask {
 
     /**
      * Navigates to War Academy via Research Center.
-     * 
+     *
      * <p>
      * Navigation flow:
      * <ol>
-     * <li>Opens left city menu</li>
-     * <li>Swipes to bring Research Centers into view</li>
-     * <li>Finds at least 2 Research Center icons</li>
-     * <li>Taps the bottommost one (War Academy)</li>
-     * <li>Taps building center to enter</li>
-     * <li>Opens Research button</li>
-     * <li>Verifies War Academy UI is visible</li>
+     *   <li>Delegates the left-menu work to {@link LeftMenuHelper#openAndTapShortcut(LeftMenu.MenuItem)}:
+     *       opens the left menu on the City tab (owning tab of the item), scrolls per the tab scroll config
+     *       from the structure and taps the menu item {@code warAcademy} (same template as Research Center,
+     *       occurrence 2 - the second match top-to-bottom, declared in screen/left-menu.json)</li>
+     *   <li>Taps building center to enter</li>
+     *   <li>Opens Research button</li>
+     *   <li>Verifies War Academy UI is visible</li>
      * </ol>
-     * 
+     *
      * @return true if navigation succeeded, false otherwise
      */
     private boolean navigateToWarAcademy() {
         logInfo("Navigating to War Academy.");
 
-        marchHelper.openLeftMenuCitySection(true);
-
-        // Swipe to bring Research Centers into view
-        logDebug("Swiping to reveal Research Centers");
-        swipe(LEFT_MENU_SWIPE_START, LEFT_MENU_SWIPE_END);
-        sleepTask(500); // Wait for swipe animation
-
-        // Search for Research Centers
-        List<DTOImageSearchResult> researchCenters = templateSearchHelper.searchTemplates(
-                EnumTemplates.GAME_HOME_SHORTCUTS_RESEARCH_CENTER,
-                SearchConfigConstants.MULTIPLE_RESULTS);
-
-        if (researchCenters.size() < MIN_RESEARCH_CENTERS_REQUIRED) {
-            logError(String.format("Only found %d Research Centers, need at least %d.",
-                    researchCenters.size(), MIN_RESEARCH_CENTERS_REQUIRED));
+        // Open the left menu on the City tab, scroll (structure config) and tap the War Academy occurrence declared on the item (occurrence=2)
+        if (!leftMenuHelper.openAndTapShortcut(leftMenu.warAcademyItem())) {
             return false;
         }
-
-        logInfo(String.format("Found %d Research Centers.", researchCenters.size()));
-
-        // Tap the bottommost Research Center (highest Y coordinate = War Academy)
-        DTOImageSearchResult warAcademyCenter = researchCenters.stream()
-                .max(Comparator.comparingInt(r -> r.getPoint().getY()))
-                .orElseThrow(() -> new RuntimeException("No valid Research Center found"));
-
-        logDebug("Tapping War Academy (bottommost Research Center)");
-        tapPoint(warAcademyCenter.getPoint());
         sleepTask(1000); // Wait for building zoom
 
         // Tap building center to enter

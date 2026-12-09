@@ -205,33 +205,12 @@ public class CrystalLaboratoryTask extends DelayedTask {
     private boolean navigateToCrystalLaboratory() {
         logInfo("Navigating to Crystal Laboratory");
 
-        marchHelper.openLeftMenuCitySection(true);
-
-        if (!findAndTapTroopsButton()) {
+        // Open left menu on the city tab and tap the Lancer camp shortcut (scroll config from structure)
+        if (!leftMenuHelper.openAndTapShortcut(leftMenu.lancerCampItem())) {
             return false;
         }
 
         return openCrystalLabInterface();
-    }
-
-    /**
-     * Finds and taps the troops button in the left menu.
-     * 
-     * @return true if button found and tapped, false otherwise
-     */
-    private boolean findAndTapTroopsButton() {
-        DTOImageSearchResult troopsResult = templateSearchHelper.searchTemplate(
-                GAME_HOME_SHORTCUTS_LANCER,
-                SearchConfig.builder().build());
-
-        if (!troopsResult.isFound()) {
-            logWarning("Could not locate troops button. Navigation failed.");
-            return false;
-        }
-
-        tapPoint(troopsResult.getPoint());
-        sleepTask(1000); // Wait for troops menu to open
-        return true;
     }
 
     /**
