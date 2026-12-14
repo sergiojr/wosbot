@@ -21,8 +21,6 @@ public class LifeEssenceCaringTask extends DelayedTask {
 	private static final DTOPoint BACK_TO_MAP_BUTTON = new DTOPoint(42, 28);
 
 	// Scroll coordinates
-	private static final DTOPoint MENU_SCROLL_START = new DTOPoint(220, 845);
-	private static final DTOPoint MENU_SCROLL_END = new DTOPoint(220, 94);
 	private static final DTOPoint ISLAND_LIST_SCROLL_START = new DTOPoint(350, 1100);
 	private static final DTOPoint ISLAND_LIST_SCROLL_END = new DTOPoint(350, 670);
 
@@ -47,12 +45,15 @@ public class LifeEssenceCaringTask extends DelayedTask {
 		// Load configuration
 		loadConfiguration();
 
-		// Navigate to Life Essence menu
-		if (!navigateToLifeEssenceMenu()) {
+		// Navigate to Life Essence menu: open the side menu and tap the Life Essence shortcut
+		logInfo("Navigating to Life Essence menu");
+		if (!leftMenuHelper.openAndTapShortcut(leftMenu.lifeEssenceMenuItem())) {
 			logWarning("Failed to navigate to Life Essence menu. Retrying in " + retryOffsetMinutes + " minutes.");
 			reschedule(LocalDateTime.now().plusMinutes(retryOffsetMinutes));
 			return;
 		}
+		sleepTask(3000); // Wait for menu to fully load
+		logInfo("Successfully navigated to Life Essence area");
 
 		int islandsCared = 0;
 		for (int i = 0; i < 4; i++) {
@@ -98,44 +99,11 @@ public class LifeEssenceCaringTask extends DelayedTask {
 	}
 
 	/**
-	 * Navigate to the Life Essence menu
-	 * 
-	 * Navigation flow:
-	 * 1. Open side menu shortcut
-	 * 2. Switch to City tab
-	 * 3. Scroll down to reveal Life Essence option
-	 * 4. Tap Life Essence menu
-	 * 5. Back out twice to close overview (needed for claim detection)
-	 * 
-	 * @return true if navigation successful, false otherwise
-	 */
-	private boolean navigateToLifeEssenceMenu() {
-		logInfo("Navigating to Life Essence menu");
-
-		// Open side menu
-        if (!leftMenuHelper.openAndTapShortcut(leftMenu.lifeEssenceMenuItem())) {
-		return false;
-	}
-	sleepTask(3000); // Wait for menu to fully load
-
-		// Back out twice to close the overview screen
-		logDebug("Closing overview screen (2x back button)");
-		tapBackButton();
-		sleepTask(500); // Short delay between backs
-		tapBackButton();
-		sleepTask(1000); // Wait for UI to settle
-
-		logInfo("Successfully navigated to Life Essence area");
-		return true;
-	}
-
-	/**
 	 * Check if daily caring attempts are available
 	 * 
 	 * UI Navigation:
-	 * 1. Close the Life Essence overview (back button twice)
-	 * 2. Open the Caring tab (top-right icon)
-	 * 3. Search for "Daily Caring Available" indicator
+	 * 1. Open the Caring tab (top-right icon)
+	 * 2. Search for "Daily Caring Available" indicator
 	 * 
 	 * @return true if attempts available, false if exhausted
 	 */

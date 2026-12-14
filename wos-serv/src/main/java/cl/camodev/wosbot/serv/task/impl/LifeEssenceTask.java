@@ -27,10 +27,6 @@ public class LifeEssenceTask extends DelayedTask {
 	private static final DTOPoint SHOP_TAB_BUTTON = new DTOPoint(670, 195);
 	private static final DTOPoint EXIT_BUTTON = new DTOPoint(40, 30);
 
-	// Scroll coordinates
-	private static final DTOPoint MENU_SCROLL_START = new DTOPoint(220, 845);
-	private static final DTOPoint MENU_SCROLL_END = new DTOPoint(220, 94);
-
 	// Search areas
 	private static final DTOArea LIFE_ESSENCE_SEARCH_AREA = new DTOArea(
 			new DTOPoint(0, 65),
@@ -69,11 +65,14 @@ public class LifeEssenceTask extends DelayedTask {
 			return;
 		}
 
-		// Navigate to Life Essence menu
-		if (!navigateToLifeEssenceMenu()) {
+		// Navigate to Life Essence menu: open the side menu and tap the Life Essence shortcut
+		logInfo("Navigating to Life Essence menu");
+		if (!leftMenuHelper.openAndTapShortcut(leftMenu.lifeEssenceMenuItem())) {
 			handleNavigationFailure();
 			return;
 		}
+		sleepTask(3000); // Wait for menu to fully load
+		logInfo("Successfully navigated to Life Essence area");
 
 		// Claim available Life Essence
 		int claimedCount = claimLifeEssence();
@@ -145,39 +144,6 @@ public class LifeEssenceTask extends DelayedTask {
 		}
 
 		return false;
-	}
-
-	/**
-	 * Navigate to the Life Essence menu
-	 * 
-	 * Navigation flow:
-	 * 1. Open side menu shortcut
-	 * 2. Switch to City tab
-	 * 3. Scroll down to reveal Life Essence option
-	 * 4. Tap Life Essence menu
-	 * 5. Back out twice to close overview (needed for claim detection)
-	 * 
-	 * @return true if navigation successful, false otherwise
-	 */
-	private boolean navigateToLifeEssenceMenu() {
-		logInfo("Navigating to Life Essence menu");
-
-		// Open side menu
-        if (!leftMenuHelper.openAndTapShortcut(leftMenu.lifeEssenceMenuItem())) {
-		return false;
-	}
-	sleepTask(3000); // Wait for menu to fully load
-
-		// Back out twice to close the overview screen
-		// This is necessary because the overview blocks detection of claimable essence
-		logDebug("Closing overview screen (2x back button)");
-		tapBackButton();
-		sleepTask(500); // Short delay between backs
-		tapBackButton();
-		sleepTask(1000); // Wait for UI to settle
-
-		logInfo("Successfully navigated to Life Essence area");
-		return true;
 	}
 
 	/**
