@@ -28,3 +28,17 @@
 - `EmulatorManager.launchWithoutDebugger(String)` exists in the repo; `enableScreenLocationByADB` does NOT exist in the repo (do not call/reference).
 - `DelayedTask` changed: `reschedule()` takes no argument (was `reschedule(int minutes)`) — reminder about broken signatures across tasks.
 - The working adb path, the javac version and any absolute paths are machine-specific: keep them in `AGENTS.local.md` (gitignored), never here.
+
+## Swipe / scroll durations (app-level)
+- `EmulatorManager` holds the two private durations `FAST_SWIPE_DURATION_MS` (300) and `CONTROLLED_SWIPE_DURATION_MS` (1000); nothing outside `EmulatorManager` references the constants, use the wrapper methods.
+- `DelayedTask.swipe(start,end)` / `EmulatorManager.executeSwipe(num,start,end)` (no duration) are the **controlled** default: slow (1000 ms), inertia-free. Use to search/reveal items through a list without skipping elements.
+- `DelayedTask.fastSwipe(start,end)` / `EmulatorManager.executeFastSwipe(num,start,end)` are the fast wrapper (300 ms). Use to quickly scroll to the start or end of an on-screen list, and for small nudge/reset jumps — not for item search.
+- Do not add literal `300`/`1000` swipe durations in tasks; the `swipe(start,end,duration)` overload stays only for explicit one-off cases.
+- Existing call sites audited under this rule: reset/jump/nudge swipes (Training tab/troop-list resets, AllianceAutojoin queue-counter reset, Arena purchase-counter reset, PolarTerror nudge, BeastSlay beast-nudge/go-to-level-1, ExpertSkillTraining normalize, NewSurvivors reset-scroll, Navigation event-carousel reset-left) use `fastSwipe`; search/reveal swipes (LeftMenu menu scroll, Navigation search-right, LifeEssenceCaring island list, MysteryShop reveal, NewSurvivors scroll-down-find-plus, PolarTerror find-icon, Training sunfire-search-left / troop search scrolls) stay on the controlled default.
+
+## Left menu (scrolling)
+- Menu scrolling is data-driven in `LeftMenuHelper` (scroll config from `left-menu.json`); the `MENU_SCROLL_START`/`MENU_SCROLL_END` coordinate constants are gone from the Life Essence tasks — do not reintroduce them.
+
+## Life Essence tasks (current shape)
+- `LifeEssenceCaringTask`: menu navigation is inlined in `execute()` (no dedicated method); it opens the menu via `leftMenuHelper.openAndTapShortcut(leftMenu.lifeEssenceMenuItem())`. The island-list search uses the default controlled `swipe` so elements are not skipped by inertia. No back-out-twice after opening the menu.
+- `LifeEssenceTask`: same cleanup — the `navigateToLifeEssenceMenu()` method is inlined into `execute()`, the back-out-twice block is removed, and `MENU_SCROLL_*` constants are gone.
