@@ -1058,7 +1058,7 @@ public class PetSkillsTask extends DelayedTask {
      */
     private void resetLevelToOne() {
         logDebug("Resetting level slider to 1");
-        swipe(new DTOPoint(40, 1052), new DTOPoint(435, 1052));
+        fastSwipe(new DTOPoint(40, 1052), new DTOPoint(435, 1052));
         sleepTask(300); // Wait for slider animation
     }
 

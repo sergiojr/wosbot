@@ -412,7 +412,7 @@ public class ArenaTask extends DelayedTask {
 
         // Reset counter to zero
         logDebug("Resetting purchase counter to zero");
-        swipe(PURCHASE_COUNTER_SWIPE_START, PURCHASE_COUNTER_SWIPE_END);
+        fastSwipe(PURCHASE_COUNTER_SWIPE_START, PURCHASE_COUNTER_SWIPE_END);
         sleepTask(300); // Wait for swipe animation
 
         // Determine current position in price sequence

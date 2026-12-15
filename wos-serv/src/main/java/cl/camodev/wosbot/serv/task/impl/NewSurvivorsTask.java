@@ -44,7 +44,7 @@ public class NewSurvivorsTask extends DelayedTask {
 
                 // reset scroll (just in case)
                 logInfo("Assigning survivors to available building slots.");
-                emuManager.executeSwipe(EMULATOR_NUMBER, new DTOPoint(340, 610), new DTOPoint(340, 900));
+                emuManager.executeFastSwipe(EMULATOR_NUMBER, new DTOPoint(340, 610), new DTOPoint(340, 900));
                 sleepTask(200);
 
                 DTOImageSearchResult plusButton = null;

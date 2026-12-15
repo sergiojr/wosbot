@@ -130,13 +130,13 @@ public class BeastSlayTask extends DelayedTask {
 					tapRandomPoint(new DTOPoint(25, 850), new DTOPoint(67, 898));
 					sleepTask(1000);
 
-					emuManager.executeSwipe(EMULATOR_NUMBER, new DTOPoint(20, 910), new DTOPoint(70, 915));
+					emuManager.executeFastSwipe(EMULATOR_NUMBER, new DTOPoint(20, 910), new DTOPoint(70, 915));
 					sleepTask(1000);
 					// beast button
 					tapRandomPoint(new DTOPoint(70, 880), new DTOPoint(120, 930));
 					sleepTask(1000);
 					// go to level 1
-					emuManager.executeSwipe(EMULATOR_NUMBER, new DTOPoint(180, 1050), new DTOPoint(1, 1050));
+					emuManager.executeFastSwipe(EMULATOR_NUMBER, new DTOPoint(180, 1050), new DTOPoint(1, 1050));
 
 					// select beast level
 					tapRandomPoint(new DTOPoint(470, 1040), new DTOPoint(500, 1070), beastLevel - 1, 100);

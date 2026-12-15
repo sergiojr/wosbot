@@ -358,13 +358,37 @@ public abstract class DelayedTask implements Runnable, Delayed {
     }
 
     /**
-     * Performs a swipe gesture on the emulator screen.
+     * Performs the default controlled (slow, 1000 ms) swipe without inertia - use when searching items in a list to
+     * avoid skipping elements. For a quick scroll to the start or end of an on-screen list use {@link #fastSwipe(DTOPoint, DTOPoint)}.
      * 
      * @param start Starting point of the swipe
      * @param end   Ending point of the swipe
      */
     public void swipe(DTOPoint start, DTOPoint end) {
         emuManager.executeSwipe(EMULATOR_NUMBER, start, end);
+    }
+
+    /**
+     * Performs a swipe gesture on the emulator screen with the given duration.
+     * 
+     * @param start    Starting point of the swipe
+     * @param end      Ending point of the swipe
+     * @param duration Swipe duration in milliseconds. The convenience wrappers {@link #swipe(DTOPoint, DTOPoint)} (controlled)
+     *                 and {@link #fastSwipe(DTOPoint, DTOPoint)} (fast) are preferred over passing a raw duration.
+     */
+    public void swipe(DTOPoint start, DTOPoint end, int duration) {
+        emuManager.executeSwipe(EMULATOR_NUMBER, start, end, duration);
+    }
+
+    /**
+     * Performs a fast (300 ms) swipe - use to quickly scroll to the start or end of an on-screen list. The default
+     * {@link #swipe(DTOPoint, DTOPoint)} is the controlled (slow, inertia-free) swipe for searching items in a list.
+     * 
+     * @param start Starting point of the swipe
+     * @param end   Ending point of the swipe
+     */
+    public void fastSwipe(DTOPoint start, DTOPoint end) {
+        emuManager.executeFastSwipe(EMULATOR_NUMBER, start, end);
     }
 
     /**

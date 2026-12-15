@@ -171,11 +171,25 @@ public class EmulatorManager {
         return emulator.tapAtRandomPoint(emulatorNumber, point1, point2, tapCount, delayMs);
     }
 
+    /** Fast swipe duration (300 ms) - use when you need to quickly scroll to the start or end of an on-screen list. */
+    private static final int FAST_SWIPE_DURATION_MS = 300;
+    /** Controlled/slow swipe duration (1000 ms) - slower, inertia-free scroll for searching items without skipping elements. */
+    private static final int CONTROLLED_SWIPE_DURATION_MS = 1000;
+
     /**
-     * Swipes between two points.
+     * Swipes between two points using the default controlled (slow, 1000 ms) swipe duration - inertia-free, use when
+     * searching items in a list to avoid skipping elements.
      */
     public void executeSwipe(String emulatorNumber, DTOPoint start, DTOPoint end) {
-    	executeSwipe(emulatorNumber, start, end, 300);
+    	executeSwipe(emulatorNumber, start, end, CONTROLLED_SWIPE_DURATION_MS);
+    }
+
+    /**
+     * Swipes between two points using the fast swipe duration (300 ms) - use to quickly scroll to the start or end of an
+     * on-screen list.
+     */
+    public void executeFastSwipe(String emulatorNumber, DTOPoint start, DTOPoint end) {
+    	executeSwipe(emulatorNumber, start, end, FAST_SWIPE_DURATION_MS);
     }
     
     public void executeSwipe(String emulatorNumber, DTOPoint start, DTOPoint end, int duration) {

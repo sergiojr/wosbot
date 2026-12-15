@@ -72,7 +72,7 @@ public class ExpertSkillTrainingTask extends DelayedTask {
         }
         // scroll down to normalize position
         for (int i = 0; i < 2; i++) {
-            emuManager.executeSwipe(EMULATOR_NUMBER, new DTOPoint(358, 1000), new DTOPoint(258, 100));
+            emuManager.executeFastSwipe(EMULATOR_NUMBER, new DTOPoint(358, 1000), new DTOPoint(258, 100));
         }
 
         // enter on cyrille

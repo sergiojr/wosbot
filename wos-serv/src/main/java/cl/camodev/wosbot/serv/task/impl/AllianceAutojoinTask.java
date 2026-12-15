@@ -264,7 +264,7 @@ public class AllianceAutojoinTask extends DelayedTask {
 
 		// Reset queue counter to zero
 		logDebug("Resetting queue counter to zero");
-		swipe(QUEUE_COUNTER_SWIPE_START, QUEUE_COUNTER_SWIPE_END);
+		fastSwipe(QUEUE_COUNTER_SWIPE_START, QUEUE_COUNTER_SWIPE_END);
 		sleepTask(300); // Wait for swipe animation to complete
 
 		// Increment to desired count (tap count-1 times since we start at 1)

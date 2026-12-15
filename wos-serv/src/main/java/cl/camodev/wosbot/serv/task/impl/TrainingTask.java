@@ -841,7 +841,7 @@ public class TrainingTask extends DelayedTask {
      */
     private void resetTabPosition() {
         for (int i = 0; i < TAB_RESET_SWIPES; i++) {
-            swipe(TAB_SWIPE_RIGHT_START, TAB_SWIPE_RIGHT_END);
+            fastSwipe(TAB_SWIPE_RIGHT_START, TAB_SWIPE_RIGHT_END);
             sleepTask(100); // Brief pause between swipes
         }
         sleepTask(300); // Wait for carousel to settle
@@ -1348,10 +1348,10 @@ public class TrainingTask extends DelayedTask {
     private void resetTroopListToEnd() {
         logDebug("Resetting troop list to the end.");
 
-        swipe(TROOP_LIST_RIGHT, TROOP_LIST_LEFT);
+        fastSwipe(TROOP_LIST_RIGHT, TROOP_LIST_LEFT);
         sleepTask(100); // Brief pause between swipes
 
-        swipe(TROOP_LIST_RIGHT, TROOP_LIST_LEFT);
+        fastSwipe(TROOP_LIST_RIGHT, TROOP_LIST_LEFT);
         sleepTask(400); // Wait for scroll to settle
     }
 
@@ -1361,10 +1361,10 @@ public class TrainingTask extends DelayedTask {
     private void resetTroopListToStart() {
         logDebug("Resetting troop list to the start.");
 
-        swipe(TROOP_LIST_LEFT, TROOP_LIST_RIGHT);
+        fastSwipe(TROOP_LIST_LEFT, TROOP_LIST_RIGHT);
         sleepTask(100); // Brief pause between swipes
 
-        swipe(TROOP_LIST_LEFT, TROOP_LIST_RIGHT);
+        fastSwipe(TROOP_LIST_LEFT, TROOP_LIST_RIGHT);
         sleepTask(400); // Wait for scroll to settle
     }
 

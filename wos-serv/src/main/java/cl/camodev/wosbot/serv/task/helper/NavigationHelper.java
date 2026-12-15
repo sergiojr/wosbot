@@ -230,7 +230,7 @@ public class NavigationHelper {
         // Swipe completely left to reset carousel
         logDebug("Event not visible, swiping left to reset position");
         for (int i = 0; i < 3; i++) {
-            emuManager.executeSwipe(
+            emuManager.executeFastSwipe(
                     emulatorNumber,
                     EVENT_SWIPE_LEFT_START,
                     EVENT_SWIPE_LEFT_END);
@@ -253,7 +253,7 @@ public class NavigationHelper {
             emuManager.executeSwipe(
                     emulatorNumber,
                     EVENT_SWIPE_RIGHT_START,
-                    EVENT_SWIPE_RIGHT_END, 1000);
+                    EVENT_SWIPE_RIGHT_END);
             sleep(300);
         }
 

@@ -157,6 +157,7 @@ public class LifeEssenceCaringTask extends DelayedTask {
 			}
 
 			// Not found on this screen - scroll down to see more islands
+			// Use the controlled (slow, 1000 ms) swipe without inertia so elements are not skipped while searching (default swipe)
 			if (scrollAttempt < MAX_ISLAND_SCROLL_ATTEMPTS - 1) {
 				logDebug("No island found on this screen. Scrolling to see more islands.");
 				swipe(ISLAND_LIST_SCROLL_START, ISLAND_LIST_SCROLL_END);

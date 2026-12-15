@@ -381,7 +381,7 @@ public class PolarTerrorHuntingTask extends DelayedTask {
                 reschedule(UtilTime.getGameReset().plusMinutes(30));
                 return false;
             }
-            swipe(new DTOPoint(363, 1088), new DTOPoint(363, 1030));
+            fastSwipe(new DTOPoint(363, 1088), new DTOPoint(363, 1030));
             sleepTask(300);
         }
 
