@@ -36,6 +36,9 @@ public enum EnumTemplates {
 	LEFT_MENU_LABYRINTH_BUTTON("/templates/leftmenu/labyrinth.png"),
 	LEFT_MENU_TUNDRA_TREK_BUTTON("/templates/leftmenu/tundraTrek.png"),
     LEFT_MENU_EXPERT_TRAINING_BUTTON("/templates/leftmenu/expertTraining.png"),
+	LEFT_MENU_ARENA_BUTTON("/templates/leftmenu/arena.png"),
+	LEFT_MENU_CRYSTAL_LAB_BUTTON("/templates/leftmenu/crystalLab.png"),
+	LEFT_MENU_TUNDRA_SUPPLIES_BUTTON("/templates/leftmenu/tundraSupplies.png"),
 
     // ========================================================================
     // SHORTCUTS AND BUILDING ACCESS

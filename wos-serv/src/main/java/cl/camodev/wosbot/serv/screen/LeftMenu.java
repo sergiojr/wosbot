@@ -149,11 +149,20 @@ public class LeftMenu {
     public MenuItem marchSlotsItem() { return itemOrThrow("marchSlots"); }
 
     // ---- Daily tab: shortcuts in screen order ----
+    /** Arena shortcut on the Daily tab. */
+    public MenuItem arenaItem() { return itemOrThrow("arena"); }
+
     /** Tundra Trek shortcut on the Daily tab. */
     public MenuItem tundraTrekItem() { return itemOrThrow("tundraTrek"); }
 
+    /** Tundra Supplies shortcut on the Daily tab. */
+    public MenuItem tundraSuppliesItem() { return itemOrThrow("tundraSupplies"); }
+
     /** Labyrinth shortcut on the Daily tab. */
     public MenuItem labyrinthItem() { return itemOrThrow("labyrinth"); }
+
+    /** Crystal Lab shortcut on the Daily tab. */
+    public MenuItem crystalLabItem() { return itemOrThrow("crystalLab"); }
 
     /** Life Essence menu shortcut on the Daily tab. */
     public MenuItem lifeEssenceMenuItem() { return itemOrThrow("lifeEssenceMenu"); }

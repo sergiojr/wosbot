@@ -188,43 +188,42 @@ public class CrystalLaboratoryTask extends DelayedTask {
 
     /**
      * Navigates to the Crystal Laboratory interface.
-     * 
+     *
      * <p>
      * <b>Navigation Strategy:</b>
      * <ol>
-     * <li>Open left menu city section</li>
-     * <li>Find and tap troops button (Lancer shortcut)</li>
-     * <li>Swipe to reveal Crystal Lab</li>
-     * <li>Search for Crystal Lab FC button</li>
-     * <li>If not found, use fallback coordinate</li>
-     * <li>Validate arrival with UI template</li>
+     * <li>Preferred: open the Daily-tab left menu and tap the Crystal Lab shortcut (opens the interface directly, no intermediate clicks)</li>
+     * <li>Fallback: open the left menu on the city tab, tap the Lancer Camp shortcut, tap the known Crystal Lab coordinate and validate arrival with the UI template</li>
      * </ol>
-     * 
+     *
      * @return true if navigation successful, false otherwise
      */
     private boolean navigateToCrystalLaboratory() {
         logInfo("Navigating to Crystal Laboratory");
 
-        // Open left menu on the city tab and tap the Lancer camp shortcut (scroll config from structure)
+        // Prefer the direct Crystal Lab shortcut on the Daily tab (opens the interface directly, no intermediate clicks)
+        if (leftMenuHelper.openAndTapShortcut(leftMenu.crystalLabItem())) {
+            logInfo("Crystal Lab interface opened via the Daily-menu shortcut");
+            return validateCrystalLabInterface();
+        }
+        logInfo("Daily-menu Crystal Lab shortcut not found - falling back to Lancer Camp navigation");
+
+        // Open left menu on the city tab and tap the Lancer Camp shortcut (scroll config from structure)
         if (!leftMenuHelper.openAndTapShortcut(leftMenu.lancerCampItem())) {
             return false;
         }
 
-        return openCrystalLabInterface();
+        // Tap the known Crystal Lab coordinate and validate arrival with the UI template
+        tapRandomPoint(new DTOPoint(637, 903), new DTOPoint(692, 914), 1, 500);
+        return validateCrystalLabInterface();
     }
 
     /**
-     * Opens the Crystal Lab interface with fallback navigation.
-     * 
-     * <p>
-     * Primary method: Search for FC button template.
-     * Fallback method: Tap known coordinate and validate UI.
-     * 
-     * @return true if interface opened successfully, false otherwise
+     * Validates that the Crystal Lab interface is on screen by matching the UI template.
+     *
+     * @return true if the Crystal Lab UI template was found, false otherwise
      */
-    private boolean openCrystalLabInterface() {
-        tapRandomPoint(new DTOPoint(637, 903), new DTOPoint(692, 914), 1, 500);
-
+    private boolean validateCrystalLabInterface() {
         DTOImageSearchResult validationResult = templateSearchHelper.searchTemplate(
                 VALIDATION_CRYSTAL_LAB_UI,
                 SearchConfig.builder().build());

@@ -68,8 +68,8 @@ public class TundraTrekTask extends DelayedTask {
     private boolean navigateToTrekSupplies() {
         logInfo("Navigating to Tundra Trek Supplies...");
 
-        // Open left menu on city section and tap Tundra Trek Supplies shortcut (scroll config from structure)
-        if (!leftMenuHelper.openAndTapShortcut(leftMenu.tundraTrekItem())) {
+        // Open left menu on the Daily tab (structure config) and tap the Tundra Supplies shortcut
+        if (!leftMenuHelper.openAndTapShortcut(leftMenu.tundraSuppliesItem())) {
             return false;
         }
         logInfo("Found the Tundra Trek Supplies button.");

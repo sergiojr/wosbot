@@ -246,20 +246,26 @@ public class ArenaTask extends DelayedTask {
     }
 
     /**
-     * Navigates to the arena screen via Marksman Camp.
-     * 
+     * Navigates to the arena screen.
+     *
      * <p>
      * Navigation flow:
      * <ol>
-     * <li>Opens event list from left sidebar</li>
-     * <li>Selects event category</li>
-     * <li>Finds and taps Marksman Camp shortcut</li>
-     * <li>Taps arena icon to enter</li>
+     * <li>Preferred: open the Daily-tab left menu and tap the Arena shortcut (opens the arena interface directly, no intermediate clicks)</li>
+     * <li>Fallback: open the left menu on the city tab, tap the Marksman Camp shortcut and tap the arena icon to enter</li>
      * </ol>
-     * 
+     *
      * @return true if navigation succeeded, false otherwise
      */
     private boolean navigateToArena() {
+        // Prefer the direct Arena shortcut on the Daily tab (opens the arena interface directly, no intermediate clicks)
+        if (leftMenuHelper.openAndTapShortcut(leftMenu.arenaItem())) {
+            logInfo("Arena interface opened via the Daily-menu Arena shortcut");
+            sleepTask(1000); // Wait for arena screen to load
+            return true;
+        }
+        logInfo("Daily-menu Arena shortcut not found - falling back to Marksman Camp navigation");
+
         // Open left menu on the city tab and tap the Marksman Camp shortcut (scroll config from structure)
         if (!leftMenuHelper.openAndTapShortcut(leftMenu.marksmanCampItem())) {
             return false;

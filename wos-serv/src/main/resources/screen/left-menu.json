@@ -36,8 +36,11 @@
         "area": "dailyTab",
         "scroll": { "start": [400, 800], "end": [400, 100], "maxScrolls": 5, "delayMs": 1000 },
         "items": [
+          { "code": "arena", "name": "Arena", "template": "LEFT_MENU_ARENA_BUTTON" },
           { "code": "tundraTrek", "name": "Tundra Trek", "template": "LEFT_MENU_TUNDRA_TREK_BUTTON" },
+          { "code": "tundraSupplies", "name": "Tundra Supplies", "template": "LEFT_MENU_TUNDRA_SUPPLIES_BUTTON" },
           { "code": "labyrinth", "name": "Labyrinth", "template": "LEFT_MENU_LABYRINTH_BUTTON" },
+          { "code": "crystalLab", "name": "Crystal Lab", "template": "LEFT_MENU_CRYSTAL_LAB_BUTTON" },
           { "code": "lifeEssenceMenu", "name": "Life Essence", "template": "LIFE_ESSENCE_MENU" }
         ]
       }
