@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.PriorityQueue;
 import java.util.Set;
@@ -175,6 +176,21 @@ public class EmulatorManager {
     private static final int FAST_SWIPE_DURATION_MS = 300;
     /** Controlled/slow swipe duration (1000 ms) - slower, inertia-free scroll for searching items without skipping elements. */
     private static final int CONTROLLED_SWIPE_DURATION_MS = 1000;
+    /** Settle-nudge distance (px) - deliberately above the max Android touch slop (~8-24 px across densities) so the settle is a drag, not a tap. */
+    private static final int SETTLE_NUDGE_PX = 36;
+    /** Duration of the perpendicular settle drag after a scroll: slow enough for near-zero end velocity, short enough not to stall searches. */
+    private static final int SETTLE_NUDGE_DURATION_MS = 400;
+    /** Inset (px) from an area's edges when synthesising the scroll start/end points inside it - at least half of the max Android touch slop (~24 px). */
+    private static final int SCROLL_EDGE_INSET_PX = 12;
+    /** Fraction of the scroll travel subtracted so the residual inertia (fling during the settle window) does not overshoot one screen of the area. Approx 90 ms settle delay / 1000 ms controlled swipe. */
+    private static final double SETTLE_INERTIA_ALLOWANCE_FACTOR = 0.10;
+    /** Minimal meaningful area scroll travel (px) - never extend a tiny area's travel beyond its own size. */
+    private static final int MIN_AREA_TRAVEL_PX = 48;
+
+    /** Scroll direction for area scrolls. The menu always uses VERTICAL; HORIZONTAL is kept for other scrollable areas (carousels, etc.). */
+    public enum ScrollDirection {
+        VERTICAL, HORIZONTAL
+    }
 
     /**
      * Swipes between two points using the default controlled (slow, 1000 ms) swipe duration - inertia-free, use when
@@ -201,6 +217,120 @@ public class EmulatorManager {
                 profileName, start.getX(), start.getY(), end.getX(), end.getY(), duration, emulatorNumber);
 
         emulator.swipe(emulatorNumber, start, end, duration);
+    }
+
+    /**
+     * Controlled scroll followed by a perpendicular settle drag that kills the residual scroll inertia.
+     *
+     * <p>The main scroll uses the controlled (slow, 1000 ms) duration. A short perpendicular drag
+     * ({@value #SETTLE_NUDGE_PX} px, well above the touch slop) is then performed at the end point:
+     * its ACTION_DOWN cancels the running fling, the perpendicular axis does not move the scrolled
+     * content, and because the gesture exceeds the touch slop it is not classified as a tap (no
+     * click/ripple on whatever is under the end point). End velocity is near zero, so no new fling
+     * starts. Universal - derived from the swipe vector, no per-screen "safe tap point" needed.</p>
+     *
+     * @param emulatorNumber Emulator identifier
+     * @param start          Starting point of the scroll
+     * @param end            Ending point of the scroll (the settle drag is performed here)
+     */
+    public void executeSettledSwipe(String emulatorNumber, DTOPoint start, DTOPoint end) {
+        executeSwipe(emulatorNumber, start, end, CONTROLLED_SWIPE_DURATION_MS);
+        pause(SETTLE_INTER_GESTURE_DELAY_MS);
+        emulator.swipe(emulatorNumber, end, perpendicularNudge(end, start, SETTLE_NUDGE_PX), SETTLE_NUDGE_DURATION_MS);
+    }
+
+    /**
+     * Scrolls an item-list area derived purely from the area and the scroll direction, with no
+     * explicit start/end points. The effective swipe endpoints are placed inside the area, inset
+     * from every edge by at least half of the touch slop, so the gesture stays inside the region.
+     * A perpendicular settle drag follows to kill the residual scroll inertia (see
+     * {@link #executeSettledSwipe}).
+     *
+     * @param emulatorNumber Emulator identifier
+     * @param area           the item-list area the scroll must stay within
+     * @param direction      VERTICAL (default) or HORIZONTAL scroll direction
+     */
+    public void executeAreaScroll(String emulatorNumber, DTOArea area, ScrollDirection direction) {
+        checkEmulatorInitialized();
+        if (area == null || direction == null) return;
+        DTOPoint topLeft = area.topLeft();
+        DTOPoint bottomRight = area.bottomRight();
+        int inset = SCROLL_EDGE_INSET_PX;
+        int left = topLeft.getX() + inset;
+        int right = bottomRight.getX() - inset;
+        int top = topLeft.getY() + inset;
+        int bottom = bottomRight.getY() - inset;
+        int centerX = (topLeft.getX() + bottomRight.getX()) / 2;
+        int centerY = (topLeft.getY() + bottomRight.getY()) / 2;
+        DTOPoint scrollStart;
+        DTOPoint scrollEnd;
+        if (direction == ScrollDirection.HORIZONTAL) {
+            scrollStart = new DTOPoint(right, centerY);
+            scrollEnd = new DTOPoint(left, centerY);
+        } else { // VERTICAL is the default
+            scrollStart = new DTOPoint(centerX, bottom);
+            scrollEnd = new DTOPoint(centerX, top);
+        }
+        // Shorten the travel by the inertia allowance so the fling that still runs during the settle
+        // window does not push the total past one screen of the area (total = shortened drag + residual
+        // inertia ~= full screen, deliberately slightly less).
+        DTOPoint settledEnd = shortenByInertiaAllowance(scrollStart, scrollEnd);
+        executeSettledSwipe(emulatorNumber, scrollStart, settledEnd);
+    }
+
+    /** Shrinks the effective scroll travel by the settle-inertia allowance (never extends beyond the raw vector). */
+    private DTOPoint shortenByInertiaAllowance(DTOPoint start, DTOPoint end) {
+        double dx = end.getX() - start.getX();
+        double dy = end.getY() - start.getY();
+        double travel = Math.hypot(dx, dy);
+        if (travel <= 1.0) {
+            return end;
+        }
+        double reduced = travel * (1.0 - SETTLE_INERTIA_ALLOWANCE_FACTOR);
+        if (reduced < MIN_AREA_TRAVEL_PX) {
+            reduced = Math.min(MIN_AREA_TRAVEL_PX, travel);
+        }
+        double frac = reduced / travel;
+        return new DTOPoint((int) Math.round(start.getX() + dx * frac), (int) Math.round(start.getY() + dy * frac));
+    }
+
+    /**
+     * Returns the anchor point offset perpendicular to the (from->to) vector by distancePx,
+     * choosing the perpendicular direction that moves closer to the screen centre (720x1280).
+     */
+    private DTOPoint perpendicularNudge(DTOPoint anchor, DTOPoint from, int distancePx) {
+        double vx = anchor.getX() - from.getX();
+        double vy = anchor.getY() - from.getY();
+        double len = Math.hypot(vx, vy);
+        double ux, uy;
+        if (len == 0.0) {
+            ux = 1.0; uy = 0.0; // arbitrary axis for a zero-length vector
+        } else {
+            ux = -vy / len; // rotate 90 deg
+            uy = vx / len;
+        }
+        DTOPoint candidateA = new DTOPoint((int) Math.round(anchor.getX() + ux * distancePx), (int) Math.round(anchor.getY() + uy * distancePx));
+        DTOPoint candidateB = new DTOPoint((int) Math.round(anchor.getX() - ux * distancePx), (int) Math.round(anchor.getY() - uy * distancePx));
+        // Prefer the candidate nearer to the screen centre (720x1280) so the nudge stays inside the game surface.
+        return distanceSq(candidateA, 360, 640) <= distanceSq(candidateB, 360, 640) ? candidateA : candidateB;
+    }
+
+    private static double distanceSq(DTOPoint p, int cx, int cy) {
+        double dx = p.getX() - cx;
+        double dy = p.getY() - cy;
+        return dx * dx + dy * dy;
+    }
+
+    /** Small delay between the scroll and the settle drag so the fling is cancelled after it has actually started. */
+    private static final int SETTLE_INTER_GESTURE_DELAY_MS = 90;
+
+    private void pause(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            logger.warn("Interrupted during settle pause");
+        }
     }
 
     /**

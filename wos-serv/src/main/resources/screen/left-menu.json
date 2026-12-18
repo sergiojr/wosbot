@@ -11,38 +11,48 @@
         "code": "cityTab",
         "name": "City",
         "area": "cityTab",
-        "scroll": { "start": [400, 800], "end": [400, 100], "maxScrolls": 5, "delayMs": 1000 },
-        "items": [
-          { "code": "infantryCamp", "name": "Infantry Camp", "template": "GAME_HOME_SHORTCUTS_INFANTRY" },
-          { "code": "lancerCamp", "name": "Lancer Camp", "template": "GAME_HOME_SHORTCUTS_LANCER" },
-          { "code": "marksmanCamp", "name": "Marksman Camp", "template": "GAME_HOME_SHORTCUTS_MARKSMAN" },
-          { "code": "researchCenter", "name": "Research Center", "template": "GAME_HOME_SHORTCUTS_RESEARCH_CENTER" },
-          { "code": "warAcademy", "name": "War Academy", "template": "GAME_HOME_SHORTCUTS_RESEARCH_CENTER", "occurrence": 2 },
-          { "code": "expertTraining", "name": "Expert Training", "template": "LEFT_MENU_EXPERT_TRAINING_BUTTON" }
-        ]
+        "itemsArea": {
+          "area": "cityItemsList",
+          "scroll": { "maxScrolls": 5, "delayMs": 1000 },
+          "items": [
+            { "code": "infantryCamp", "name": "Infantry Camp", "template": "GAME_HOME_SHORTCUTS_INFANTRY" },
+            { "code": "lancerCamp", "name": "Lancer Camp", "template": "GAME_HOME_SHORTCUTS_LANCER" },
+            { "code": "marksmanCamp", "name": "Marksman Camp", "template": "GAME_HOME_SHORTCUTS_MARKSMAN" },
+            { "code": "researchCenter", "name": "Research Center", "template": "GAME_HOME_SHORTCUTS_RESEARCH_CENTER" },
+            { "code": "warAcademy", "name": "War Academy", "template": "GAME_HOME_SHORTCUTS_RESEARCH_CENTER", "occurrence": 2 },
+            { "code": "expertTraining", "name": "Expert Training", "template": "LEFT_MENU_EXPERT_TRAINING_BUTTON" }
+          ]
+        }
       },
       {
         "code": "wildernessTab",
         "name": "Wilderness",
         "area": "wildernessTab",
-        "scroll": { "start": [320, 765], "end": [50, 500], "maxScrolls": 5, "delayMs": 1000 },
-        "items": [
-          { "code": "marchSlots", "name": "March slots", "template": null }
-        ]
+        "itemsArea": {
+          "area": "wildernessItemsList",
+          "scroll": { "maxScrolls": 5, "delayMs": 1000 },
+          "items": [
+            { "code": "marchSlots", "name": "March slots", "template": null }
+          ]
+        }
       },
       {
         "code": "dailyTab",
         "name": "Daily",
         "area": "dailyTab",
-        "scroll": { "start": [400, 800], "end": [400, 100], "maxScrolls": 5, "delayMs": 1000 },
-        "items": [
-          { "code": "arena", "name": "Arena", "template": "LEFT_MENU_ARENA_BUTTON" },
-          { "code": "tundraTrek", "name": "Tundra Trek", "template": "LEFT_MENU_TUNDRA_TREK_BUTTON" },
-          { "code": "tundraSupplies", "name": "Tundra Supplies", "template": "LEFT_MENU_TUNDRA_SUPPLIES_BUTTON" },
-          { "code": "labyrinth", "name": "Labyrinth", "template": "LEFT_MENU_LABYRINTH_BUTTON" },
-          { "code": "crystalLab", "name": "Crystal Lab", "template": "LEFT_MENU_CRYSTAL_LAB_BUTTON" },
-          { "code": "lifeEssenceMenu", "name": "Life Essence", "template": "LIFE_ESSENCE_MENU" }
-        ]
+        "itemsArea": {
+          "area": "dailyItemsList",
+          "scroll": { "maxScrolls": 5, "delayMs": 1000 },
+          "items": [
+            { "code": "arena", "name": "Arena", "template": "LEFT_MENU_ARENA_BUTTON" },
+            { "code": "tundraTrek", "name": "Tundra Trek", "template": "LEFT_MENU_TUNDRA_TREK_BUTTON" },
+            { "code": "tundraSupplies", "name": "Tundra Supplies", "template": "LEFT_MENU_TUNDRA_SUPPLIES_BUTTON" },
+            { "code": "labyrinth", "name": "Labyrinth", "template": "LEFT_MENU_LABYRINTH_BUTTON" },
+            { "code": "crystalLab", "name": "Crystal Lab", "template": "LEFT_MENU_CRYSTAL_LAB_BUTTON" },
+            { "code": "lifeEssenceMenu", "name": "Life Essence", "template": "LIFE_ESSENCE_MENU" }
+          ]
+        },
+        "hideToggle": { "area": "dailyHideToggle", "onTemplate": "LEFT_MENU_HIDE_ON", "offTemplate": "LEFT_MENU_HIDE_OFF" }
       }
     ]
   },
@@ -52,6 +62,10 @@
     "wildernessTab": { "type": "area", "topLeft": [220, 270], "bottomRight": [240, 270] },
     "dailyTab": { "type": "area", "topLeft": [360, 270], "bottomRight": [380, 270] },
     "closeTab": { "type": "point", "x": 110, "y": 270 },
-    "closeOutside": { "type": "point", "x": 463, "y": 548 }
+    "closeOutside": { "type": "point", "x": 463, "y": 548 },
+    "dailyHideToggle": { "type": "area", "topLeft": [10, 870], "bottomRight": [435, 925] },
+    "cityItemsList": { "type": "area", "topLeft": [10, 300], "bottomRight": [435, 870] },
+    "wildernessItemsList": { "type": "area", "topLeft": [10, 300], "bottomRight": [435, 870] },
+    "dailyItemsList": { "type": "area", "topLeft": [10, 300], "bottomRight": [435, 870] }
   }
 }

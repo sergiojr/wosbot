@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class LeftMenuLoader {
     private static final String RESOURCE = "/screen/left-menu.json";
@@ -40,32 +41,51 @@ public class LeftMenuLoader {
                 case "dailyTab" -> LeftMenu.Tab.DAILY;
                 default -> LeftMenu.Tab.CITY;
             };
-            List<LeftMenu.MenuItem> items = new ArrayList<>();
-            for (Object it : (List<Object>) tabNode.get("items")) {
-                Map<String, Object> itemNode = (Map<String, Object>) it;
-                Object occObj = itemNode.get("occurrence");
-                int occurrence = (occObj instanceof Number) ? ((Number) occObj).intValue() : 1;
-                if (occurrence < 1) occurrence = 1;
-                items.add(new LeftMenu.MenuItem((String) itemNode.get("code"), (String) itemNode.get("name"), (String) itemNode.get("template"), tabEnum, occurrence));
-            }
-            tabs.add(new LeftMenu.MenuTab((String) tabNode.get("code"), (String) tabNode.get("name"), (String) tabNode.get("area"), items, parseScroll((Map<String, Object>) tabNode.get("scroll"))));
+            Map<String, Object> itemsAreaNode = (Map<String, Object>) tabNode.get("itemsArea");
+            Optional<LeftMenu.ItemsArea> itemsArea = itemsAreaNode == null ? Optional.empty()
+                    : Optional.of(parseItemsArea(itemsAreaNode, tabEnum));
+            Optional<LeftMenu.HideToggle> hideToggle = parseHideToggle(tabNode);
+            tabs.add(new LeftMenu.MenuTab((String) tabNode.get("code"), (String) tabNode.get("name"), (String) tabNode.get("area"), itemsArea, hideToggle));
         }
         return new LeftMenu(areas, points, (String) menuNode.get("trigger"), (String) closeNode.get("tab"), (String) closeNode.get("outside"), tabs);
     }
     private static DTOPoint point(Number x, Number y) { return new DTOPoint(x.intValue(), y.intValue()); }
 
     @SuppressWarnings("unchecked")
-    private static LeftMenu.ScrollConfig parseScroll(Map<String, Object> s) {
+    private static LeftMenu.AreaScroll parseAreaScroll(Map<String, Object> s) {
         if (s == null) return null;
-        List<Object> tl = (List<Object>) s.get("start");
-        List<Object> br = (List<Object>) s.get("end");
-        if (tl == null || br == null || tl.size() < 2 || br.size() < 2) return null;
         Number max = (Number) s.get("maxScrolls");
         Number delay = (Number) s.get("delayMs");
         int maxScrolls = max == null ? 5 : max.intValue();
         int delayMs = delay == null ? 1000 : delay.intValue();
-        return new LeftMenu.ScrollConfig(point((Number) tl.get(0), (Number) tl.get(1)),
-                point((Number) br.get(0), (Number) br.get(1)), maxScrolls, delayMs);
+        return new LeftMenu.AreaScroll(maxScrolls, delayMs);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static LeftMenu.ItemsArea parseItemsArea(Map<String, Object> ia, LeftMenu.Tab tabEnum) {
+        String areaCode = (String) ia.get("area");
+        LeftMenu.AreaScroll scroll = parseAreaScroll((Map<String, Object>) ia.get("scroll"));
+        if (scroll == null) scroll = new LeftMenu.AreaScroll(5, 1000);
+        List<LeftMenu.MenuItem> items = new ArrayList<>();
+        for (Object it : (List<Object>) ia.get("items")) {
+            items.add(parseMenuItem((Map<String, Object>) it, tabEnum));
+        }
+        return new LeftMenu.ItemsArea(areaCode, scroll, items);
+    }
+
+    private static LeftMenu.MenuItem parseMenuItem(Map<String, Object> itemNode, LeftMenu.Tab tabEnum) {
+        Object occObj = itemNode.get("occurrence");
+        int occurrence = (occObj instanceof Number) ? ((Number) occObj).intValue() : 1;
+        if (occurrence < 1) occurrence = 1;
+        return new LeftMenu.MenuItem((String) itemNode.get("code"), (String) itemNode.get("name"), (String) itemNode.get("template"), tabEnum, occurrence);
+    }
+
+    private static Optional<LeftMenu.HideToggle> parseHideToggle(Map<String, Object> tabNode) {
+        Map<String, Object> node = (Map<String, Object>) tabNode.get("hideToggle");
+        if (node == null) return Optional.empty();
+        String areaCode = (String) node.get("area");
+        if (areaCode == null) return Optional.empty();
+        return Optional.of(new LeftMenu.HideToggle(areaCode, (String) node.get("onTemplate"), (String) node.get("offTemplate")));
     }
     private static final class JsonDom {
         private final String s; private int i;

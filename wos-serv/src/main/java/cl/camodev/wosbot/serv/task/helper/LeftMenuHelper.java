@@ -13,8 +13,32 @@ import cl.camodev.wosbot.serv.screen.LeftMenu;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
+/**
+ * Behavior of the in-game left menu (the data model itself is {@link LeftMenu}, parsed by
+ * {@link LeftMenuLoader} from {@code wos-serv/src/main/resources/screen/left-menu.json}).
+ *
+ * <p>Core flow: {@link #open(String)} opens the menu and switches to a tab chosen by its mnemonic
+ * code from the structure (no boolean overload); {@link #close()} closes it. The universal
+ * {@link #openAndTapShortcut(MenuItem)} opens the item's owning tab, scrolls the tab's item-list
+ * area per the structure's {@code itemsArea} via {@code EmulatorManager.executeAreaScroll(area,
+ * EmulatorManager.ScrollDirection.VERTICAL)} - the swipe endpoints are computed inside the area,
+ * inset from its edges by {@code SCROLL_EDGE_INSET_PX} (>= half the max touch slop), and each
+ * scroll is a "settled" scroll (controlled swipe + perpendicular settle drag with
+ * {@code SETTLE_NUDGE_PX}, > touch slop so it is a drag not a tap) that kills residual fling. It
+ * searches all template matches, sorts top-to-bottom by Y and taps the item's 1-based
+ * {@code occurrence} declared in the JSON (requires at least that many matches - no fallback to
+ * the last one), tapping at found.x+100 ({@code SHORTCUT_TAP_OFFSET_X}).</p>
+ *
+ * <p>Hide-items toggle: the search on a tab that declares a tab-level {@code hideToggle} in the
+ * structure (presence drives the behaviour, never the tab code) always runs in two passes. The
+ * first pass searches with the toggle ON (the item list is collapsed, so fewer matches and a
+ * faster search - most tasks are found here); if the scrolls are exhausted without a match, the
+ * helper turns the toggle OFF (all items visible) and searches the same scrolls again. The
+ * original toggle state is NOT restored - the setting is left OFF after the lookup.</p>
+ */
 public class LeftMenuHelper {
 
     private static final int SHORTCUT_TAP_OFFSET_X = 100;
@@ -45,6 +69,11 @@ public class LeftMenuHelper {
      * @param tabCode mnemonic code of the tab to open (matches the structure key)
      */
     public void open(String tabCode) {
+        openMenuOnTab(tabCode);
+    }
+
+    /** Opens the left menu and switches to the given tab without triggering hide-setting restoration. */
+    private void openMenuOnTab(String tabCode) {
         logger.debug("Opening left menu - " + tabCode + " tab");
         emuManager.tapAtRandomPoint(emuNumber, leftMenu.triggerArea().topLeft(), leftMenu.triggerArea().bottomRight(), 3, 400);
         DTOArea area = leftMenu.tabArea(tabCode);
@@ -98,16 +127,41 @@ public class LeftMenuHelper {
     public boolean openAndTapShortcut(LeftMenu.MenuItem item) {
         Objects.requireNonNull(item, "item");
         int occurrence = Math.max(1, item.occurrence());
-        LeftMenu.Tab tab = item.tab();
-        String tabCode = tab == null ? "cityTab" : tab.code();
+        String tabCode = item.tab() == null ? "cityTab" : item.tab().code();
         open(tabCode);
         EnumTemplates template = templateOf(item);
         if (template == null) {
             logger.warn("Left menu item '" + item.name() + "' has no template mnemonic");
             return false;
         }
-        LeftMenu.ScrollConfig sc = leftMenu.scrollConfigFor(tabCode);
-        int attempts = (sc == null || sc.maxScrolls() < 1) ? 1 : sc.maxScrolls() + 1;
+        Optional<LeftMenu.ItemsArea> itemsArea = leftMenu.itemsAreaFor(tabCode);
+        LeftMenu.AreaScroll areaScroll = itemsArea.isPresent() ? itemsArea.get().scroll() : null;
+        int attempts = (areaScroll == null || areaScroll.maxScrolls() < 1) ? 1 : areaScroll.maxScrolls() + 1;
+        int delayMs = areaScroll == null ? 1000 : areaScroll.delayMs();
+        DTOArea scrollArea = leftMenu.itemsScrollArea(tabCode);
+        Optional<LeftMenu.HideToggle> hideToggle = leftMenu.hideToggleFor(tabCode);
+        // First pass: search with the "hide items" toggle ON (fewer items on screen, faster search).
+        // The Daily tab usually has the toggle ON from previous sessions - make sure it is.
+        if (hideToggle.isPresent()) {
+            setHideSetting(tabCode, true);
+        }
+        if (searchAndTapItem(item, template, occurrence, attempts, delayMs, scrollArea)) {
+            return true;
+        }
+        // Second pass: reveal all items and search the same scrolls again. The toggle is left
+        // OFF afterwards - the original state is intentionally not restored.
+        if (hideToggle.isPresent() && setHideSetting(tabCode, false)) {
+            logger.info("Left menu item '" + item.name() + "' not found with '" + tabCode + "' tab hide-items toggle ON - turning it OFF and searching again");
+            if (searchAndTapItem(item, template, occurrence, attempts, delayMs, scrollArea)) {
+                return true;
+            }
+        }
+        logger.error("Left menu item not found: " + (item.name() != null ? item.name() : item.code()) + " (occurrence " + occurrence + ")");
+        return false;
+    }
+
+    /** Runs the scroll/search/tap loop for a menu item; returns true when the occurrence was found and tapped. */
+    private boolean searchAndTapItem(LeftMenu.MenuItem item, EnumTemplates template, int occurrence, int attempts, int delayMs, DTOArea scrollArea) {
         for (int i = 0; i < attempts; i++) {
             List<DTOImageSearchResult> found = templateSearchHelper.searchTemplates(template, SearchConfigConstants.MULTIPLE_RESULTS);
             if (found != null && !found.isEmpty()) {
@@ -118,13 +172,60 @@ public class LeftMenuHelper {
                 }
                 logger.debug("Only " + found.size() + " match(es) of '" + item.name() + "' found, occurrence " + occurrence + " required - scrolling");
             }
-            if (sc == null || sc.start() == null || sc.end() == null || i >= attempts - 1) break;
-            logger.debug("Shortcut not visible, scrolling the left menu... (" + (i + 1) + "/" + sc.maxScrolls() + ")");
-            emuManager.executeSwipe(emuNumber, sc.start(), sc.end());
-            sleep(sc.delayMs());
+            if (scrollArea == null || i >= attempts - 1) break;
+            logger.debug("Shortcut not visible, scrolling the left menu... (" + (i + 1) + "/" + (attempts - 1) + ")");
+            emuManager.executeAreaScroll(emuNumber, scrollArea, EmulatorManager.ScrollDirection.VERTICAL);
+            sleep(delayMs);
         }
-        logger.error("Left menu item not found: " + (item.name() != null ? item.name() : item.code()) + " (occurrence " + occurrence + ")");
         return false;
+    }
+
+    /** Turns the tab's "hide items" toggle ON (wantOn=true) or OFF (wantOn=false) when it is not
+     * already in that state; the toggle area and the on/off template mnemonics come from the tab's
+     * structure entry ({@code hideToggle}). Returns false when the tab has no toggle or the current
+     * state cannot be read. No state is captured or restored - the caller decides the desired state.
+     */
+    private boolean setHideSetting(String tabCode, boolean wantOn) {
+        Optional<LeftMenu.HideToggle> hideToggle = leftMenu.hideToggleFor(tabCode);
+        DTOArea area = leftMenu.hideToggleArea(tabCode);
+        if (hideToggle.isEmpty() || area == null) {
+            return false;
+        }
+        Boolean current = readHideSetting(tabCode);
+        if (current == null || current == wantOn) {
+            return current != null;
+        }
+        DTOPoint center = new DTOPoint((area.topLeft().getX() + area.bottomRight().getX()) / 2, (area.topLeft().getY() + area.bottomRight().getY()) / 2);
+        logger.info("'" + tabCode + "' tab 'hide items' toggle is " + (current ? "ON" : "OFF") + " - turning it " + (wantOn ? "ON" : "OFF"));
+        emuManager.tapAtPoint(emuNumber, center);
+        sleep(600);
+        return true;
+    }
+
+    /** Reads the current state of the tab's "hide items" checkbox by searching its area for the on/off templates. Returns null when the tab/area/state cannot be determined. */
+    private Boolean readHideSetting(String tabCode) {
+        Optional<LeftMenu.HideToggle> hideToggle = leftMenu.hideToggleFor(tabCode);
+        DTOArea area = leftMenu.hideToggleArea(tabCode);
+        if (hideToggle.isEmpty() || area == null) {
+            return null;
+        }
+        String onTemplateMnemonic = hideToggle.get().onTemplate();
+        String offTemplateMnemonic = hideToggle.get().offTemplate();
+        if (onTemplateMnemonic == null || offTemplateMnemonic == null) {
+            return null;
+        }
+        EnumTemplates onTemplate = EnumTemplates.valueOf(onTemplateMnemonic);
+        EnumTemplates offTemplate = EnumTemplates.valueOf(offTemplateMnemonic);
+        TemplateSearchHelper.SearchConfig config = TemplateSearchHelper.SearchConfig.builder().withArea(area).withMaxAttempts(1).withThreshold(90).build();
+        DTOImageSearchResult onResult = templateSearchHelper.searchTemplate(onTemplate, config);
+        if (onResult != null && onResult.isFound()) {
+            return Boolean.TRUE;
+        }
+        DTOImageSearchResult offResult = templateSearchHelper.searchTemplate(offTemplate, config);
+        if (offResult != null && offResult.isFound()) {
+            return Boolean.FALSE;
+        }
+        return null;
     }
 
     public boolean isShortcutVisible(LeftMenu.MenuItem item) {

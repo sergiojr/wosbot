@@ -9,6 +9,7 @@ import cl.camodev.wosbot.console.enumerable.TpDailyTaskEnum;
 import cl.camodev.wosbot.emulator.EmulatorManager;
 import cl.camodev.wosbot.ex.HomeNotFoundException;
 import cl.camodev.wosbot.logging.ProfileLogger;
+import cl.camodev.wosbot.ot.DTOArea;
 import cl.camodev.wosbot.ot.DTOPoint;
 import cl.camodev.wosbot.ot.DTOProfiles;
 import cl.camodev.wosbot.ot.DTOTesseractSettings;
@@ -389,6 +390,19 @@ public abstract class DelayedTask implements Runnable, Delayed {
      */
     public void fastSwipe(DTOPoint start, DTOPoint end) {
         emuManager.executeFastSwipe(EMULATOR_NUMBER, start, end);
+    }
+
+    /**
+     * Settled scroll inside the given screen area: the swipe runs inside the area (inset from every
+     * edge by at least half of the max touch slop), followed by a perpendicular settle drag that
+     * kills the residual scroll inertia (a drag, not a tap). Convenience wrapper around
+     * {@link EmulatorManager#executeAreaScroll(String, DTOArea, EmulatorManager.ScrollDirection)}.
+     *
+     * @param area      the area whose item list is scrolled (null-safe: no-op)
+     * @param direction VERTICAL (default) or HORIZONTAL scroll direction
+     */
+    public void swipeArea(DTOArea area, EmulatorManager.ScrollDirection direction) {
+        emuManager.executeAreaScroll(EMULATOR_NUMBER, area, direction);
     }
 
     /**
