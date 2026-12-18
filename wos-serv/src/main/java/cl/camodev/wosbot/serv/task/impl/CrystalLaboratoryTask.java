@@ -192,7 +192,7 @@ public class CrystalLaboratoryTask extends DelayedTask {
      * <p>
      * <b>Navigation Strategy:</b>
      * <ol>
-     * <li>Preferred: open the Daily-tab left menu and tap the Crystal Lab shortcut (opens the interface directly, no intermediate clicks)</li>
+     * <li>Preferred: open the Daily-tab left menu and tap the Crystal Lab shortcut, wait for the menu pick to settle, then tap the screen centre (the lab needs one extra enter tap even from the menu)</li>
      * <li>Fallback: open the left menu on the city tab, tap the Lancer Camp shortcut, tap the known Crystal Lab coordinate and validate arrival with the UI template</li>
      * </ol>
      *
@@ -201,9 +201,12 @@ public class CrystalLaboratoryTask extends DelayedTask {
     private boolean navigateToCrystalLaboratory() {
         logInfo("Navigating to Crystal Laboratory");
 
-        // Prefer the direct Crystal Lab shortcut on the Daily tab (opens the interface directly, no intermediate clicks)
+        // Prefer the direct Crystal Lab shortcut on the Daily tab: tap the shortcut, then the screen centre
+        // (the lab needs one extra enter tap even when opened from the menu), then validate arrival
         if (leftMenuHelper.openAndTapShortcut(leftMenu.crystalLabItem())) {
-            logInfo("Crystal Lab interface opened via the Daily-menu shortcut");
+            logInfo("Crystal Lab shortcut tapped - waiting for the menu pick to settle");
+            sleepTask(1000); // Wait for the menu pick to settle before the enter tap (lost in a refactor; needed when focus was not already on the building)
+            tapRandomPoint(new DTOPoint(340, 620), new DTOPoint(380, 660), 1, 500);
             return validateCrystalLabInterface();
         }
         logInfo("Daily-menu Crystal Lab shortcut not found - falling back to Lancer Camp navigation");
@@ -212,6 +215,7 @@ public class CrystalLaboratoryTask extends DelayedTask {
         if (!leftMenuHelper.openAndTapShortcut(leftMenu.lancerCampItem())) {
             return false;
         }
+        sleepTask(1000); // Wait for the menu pick to settle before the enter tap (lost in a refactor; needed when focus was not already on the building)
 
         // Tap the known Crystal Lab coordinate and validate arrival with the UI template
         tapRandomPoint(new DTOPoint(637, 903), new DTOPoint(692, 914), 1, 500);
@@ -644,3 +648,4 @@ public class CrystalLaboratoryTask extends DelayedTask {
         OCR_FAILED
     }
 }
+
