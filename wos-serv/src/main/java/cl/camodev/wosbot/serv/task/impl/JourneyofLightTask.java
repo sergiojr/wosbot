@@ -19,6 +19,8 @@ public class JourneyofLightTask extends DelayedTask {
 
     private TextRecognitionRetrier<LocalDateTime> textHelper;
 
+    private static final int MAX_DEALS_CAROUSEL_SEARCH_ATTEMPTS = 6;
+
     public JourneyofLightTask(DTOProfiles profile, TpDailyTaskEnum tpTask) {
         super(profile, tpTask);
     }
@@ -36,6 +38,7 @@ public class JourneyofLightTask extends DelayedTask {
         if (!dealsResult.isFound()) {
             logWarning("The 'Deals' button was not found. Retrying in 5 minutes. ");
             reschedule(LocalDateTime.now().plusMinutes(5));
+            return;
         }
 
         tapPoint(dealsResult.getPoint());
@@ -119,24 +122,45 @@ public class JourneyofLightTask extends DelayedTask {
     private boolean navigateToEventScreen() {
         // Close any windows that may be open
         tapRandomPoint(new DTOPoint(529, 27), new DTOPoint(635, 63), 5, 300);
+        sleepTask(300);
 
-        // Search for the Journey of Light menu within deals
-        DTOImageSearchResult result1 = templateSearchHelper.searchTemplate(
-                EnumTemplates.JOURNEY_OF_LIGHT_TAB, SearchConfigConstants.DEFAULT_SINGLE);
-        DTOImageSearchResult result2 = templateSearchHelper.searchTemplate(
-                EnumTemplates.JOURNEY_OF_LIGHT_UNSELECTED_TAB, SearchConfigConstants.DEFAULT_SINGLE);
+        // The Deals screen lists the event tabs in a horizontal carousel. If the
+        // Journey of Light tab is not visible on the first screen, scroll the
+        // carousel to find it. Reset to the leftmost position first so the search
+        // is deterministic (same idea as NavigationHelper.searchForEventTab).
+        for (int i = 0; i < 3; i++) {
+            fastSwipe(new DTOPoint(100, 150), new DTOPoint(600, 150));
+            sleepTask(300);
+        }
 
-        if (result1.isFound() || result2.isFound()) {
-            logInfo("Successfully navigated to the Journey of Light event.");
+        for (int attempt = 0; attempt < MAX_DEALS_CAROUSEL_SEARCH_ATTEMPTS; attempt++) {
+            // Search for the Journey of Light menu within deals (selected or unselected tab)
+            DTOImageSearchResult result1 = templateSearchHelper.searchTemplate(
+                    EnumTemplates.JOURNEY_OF_LIGHT_TAB, SearchConfigConstants.DEFAULT_SINGLE);
+            DTOImageSearchResult result2 = templateSearchHelper.searchTemplate(
+                    EnumTemplates.JOURNEY_OF_LIGHT_UNSELECTED_TAB, SearchConfigConstants.DEFAULT_SINGLE);
+
+            if (result1.isFound() || result2.isFound()) {
+                logInfo("Successfully navigated to the Journey of Light event.");
+                sleepTask(500);
+                tapPoint(result1.isFound() ? result1.getPoint() : result2.getPoint());
+                sleepTask(1000);
+
+                // Tap "Journey of Light" tab to make sure "My Treasures" tab is not active
+                tapRandomPoint(new DTOPoint(50, 220), new DTOPoint(350, 260));
+                sleepTask(500);
+
+                return true;
+            }
+
+            if (attempt >= MAX_DEALS_CAROUSEL_SEARCH_ATTEMPTS - 1) {
+                break;
+            }
+
+            // Swipe right to reveal the next set of event tabs (controlled swipe so tabs are not skipped)
+            logDebug("Journey of Light tab not visible on screen " + (attempt + 1) + ", scrolling the deals carousel...");
+            swipe(new DTOPoint(600, 150), new DTOPoint(350, 150));
             sleepTask(500);
-            tapPoint(result1.isFound() ? result1.getPoint() : result2.getPoint());
-            sleepTask(1000);
-
-            // Tap "Journey of Light" tab to make sure "My Treasures" tab is not active
-            tapRandomPoint(new DTOPoint(50, 220), new DTOPoint(350, 260));
-            sleepTask(500);
-
-            return true;
         }
 
         return false;
