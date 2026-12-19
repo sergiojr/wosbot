@@ -13,6 +13,8 @@ public enum EnumTemplates {
     // ========================================================================
 	GAME_HOME_FURNACE("/templates/city.png"),
 	GAME_HOME_WORLD("/templates/world.png"),
+	GAME_HOME_WORLD_MARCHES_COLLAPSED("/templates/home/world/marches/collapsed.png"),
+	GAME_HOME_WORLD_MARCHES_EXPANDED("/templates/home/world/marches/expanded.png"),
 	GAME_HOME_PETS("/templates/home/petsButton.png"),
 	GAME_HOME_INTEL("/templates/home/intelButton.png"),
 	GAME_HOME_INTEL_DONE("/templates/intel/intelDone.png"),

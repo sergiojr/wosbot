@@ -43,6 +43,13 @@ public class LeftMenuHelper {
 
     private static final int SHORTCUT_TAP_OFFSET_X = 100;
 
+    // March-list overlay on the World screen: when 4+ marches are active the
+    // overlay is expanded and its header (this area) can cover the left-menu
+    // trigger. Tapping the header toggles the overlay, so we collapse it first.
+    private static final DTOPoint MARCH_OVERLAY_HEADER_TOP_LEFT = new DTOPoint(10, 220);
+    private static final DTOPoint MARCH_OVERLAY_HEADER_BOTTOM_RIGHT = new DTOPoint(240, 250);
+    private static final int MARCH_OVERLAY_COLLAPSE_SLEEP_MS = 600;
+
     private final EmulatorManager emuManager;
     private final String emuNumber;
     private final TemplateSearchHelper templateSearchHelper;
@@ -74,11 +81,37 @@ public class LeftMenuHelper {
 
     /** Opens the left menu and switches to the given tab without triggering hide-setting restoration. */
     private void openMenuOnTab(String tabCode) {
+        collapseMarchOverlayIfExpanded();
         logger.debug("Opening left menu - " + tabCode + " tab");
         emuManager.tapAtRandomPoint(emuNumber, leftMenu.triggerArea().topLeft(), leftMenu.triggerArea().bottomRight(), 3, 400);
         DTOArea area = leftMenu.tabArea(tabCode);
         if (area == null) throw new IllegalStateException("Left menu tab not in structure: " + tabCode);
         emuManager.tapAtRandomPoint(emuNumber, area.topLeft(), area.bottomRight(), 3, 100);
+    }
+
+    /**
+     * Collapses the march-list overlay on the World screen when it is expanded.
+     *
+     * <p>When 4+ marches are active the overlay is expanded and its header can cover the
+     * left-menu trigger, so the menu open would tap through the overlay and fail. The
+     * overlay is toggled by tapping its header (the 10:220-240:250 area). If the expanded
+     * template is detected inside that area the header is tapped to collapse the overlay
+     * before the menu is opened. Idempotent: on the Home screen (or when already collapsed)
+     * the template does not match and nothing is tapped.</p>
+     */
+    private void collapseMarchOverlayIfExpanded() {
+        DTOArea headerArea = new DTOArea(MARCH_OVERLAY_HEADER_TOP_LEFT, MARCH_OVERLAY_HEADER_BOTTOM_RIGHT);
+        TemplateSearchHelper.SearchConfig config = TemplateSearchHelper.SearchConfig.builder()
+                .withArea(headerArea).withMaxAttempts(1).withThreshold(90).build();
+        DTOImageSearchResult expanded = templateSearchHelper.searchTemplate(EnumTemplates.GAME_HOME_WORLD_MARCHES_EXPANDED, config);
+        if (expanded == null || !expanded.isFound()) {
+            return;
+        }
+        logger.info("March overlay is expanded on the World screen - collapsing it before opening the menu");
+        DTOPoint center = new DTOPoint((MARCH_OVERLAY_HEADER_TOP_LEFT.getX() + MARCH_OVERLAY_HEADER_BOTTOM_RIGHT.getX()) / 2,
+                (MARCH_OVERLAY_HEADER_TOP_LEFT.getY() + MARCH_OVERLAY_HEADER_BOTTOM_RIGHT.getY()) / 2);
+        emuManager.tapAtPoint(emuNumber, center);
+        sleep(MARCH_OVERLAY_COLLAPSE_SLEEP_MS);
     }
 
     /**
