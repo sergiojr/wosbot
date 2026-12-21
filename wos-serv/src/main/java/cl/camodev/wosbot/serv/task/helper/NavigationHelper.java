@@ -299,7 +299,7 @@ public class NavigationHelper {
                 logDebug("Home/World screen not found. Tapping back button (Attempt " +
                         attempt + "/" + MAX_SCREEN_LOCATION_ATTEMPTS + ")");
                 emuManager.tapBackButton(emulatorNumber);
-                sleep(300);
+                sleep(1000);
             }
         }
 
