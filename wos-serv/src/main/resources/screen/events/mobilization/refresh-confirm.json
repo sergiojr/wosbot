@@ -1,0 +1,6 @@
+{
+  "coords": {
+    "refreshConfirmButton": { "type": "point", "x": 510, "y": 790 }
+  },
+  "confirmButton": "refreshConfirmButton"
+}

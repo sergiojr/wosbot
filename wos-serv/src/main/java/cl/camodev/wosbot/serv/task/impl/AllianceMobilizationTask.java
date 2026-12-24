@@ -12,10 +12,18 @@ import cl.camodev.wosbot.ot.DTOPoint;
 import cl.camodev.wosbot.ot.DTOProfiles;
 import cl.camodev.wosbot.ot.DTOTesseractSettings;
 import cl.camodev.wosbot.ot.DTOArea;
+import cl.camodev.wosbot.serv.screen.ScreenModels;
+import cl.camodev.wosbot.serv.screen.events.mobilization.OverviewScreen;
+
+import cl.camodev.wosbot.serv.screen.events.mobilization.TaskDetailsScreen;
+import cl.camodev.wosbot.serv.screen.events.mobilization.RefreshConfirmDialog;
+import cl.camodev.wosbot.serv.screen.events.mobilization.FreeMissionConfirmDialog;
+import cl.camodev.wosbot.serv.screen.events.mobilization.MonumentsScreen;
 import cl.camodev.wosbot.serv.ocr.BotTextRecognitionProvider;
 import cl.camodev.wosbot.serv.task.DelayedTask;
 import cl.camodev.wosbot.serv.task.EnumStartLocation;
 import cl.camodev.wosbot.serv.task.helper.TemplateSearchHelper.SearchConfig;
+import cl.camodev.wosbot.serv.task.helper.TemplateSearchHelper;
 
 import java.awt.Color;
 import java.time.Duration;
@@ -101,6 +109,13 @@ import java.util.regex.Pattern;
  */
 public class AllianceMobilizationTask extends DelayedTask {
 
+    // Screen instances (each screen parses its own json from the repo-wide ScreenModels file cache).
+    private final OverviewScreen overviewScreen = new OverviewScreen();
+    private final TaskDetailsScreen taskDetailsScreen = new TaskDetailsScreen();
+    private final RefreshConfirmDialog refreshConfirmDialog = new RefreshConfirmDialog();
+    private final FreeMissionConfirmDialog freeMissionConfirmDialog = new FreeMissionConfirmDialog();
+    private final MonumentsScreen monumentsScreen = new MonumentsScreen();
+
     // ========================================================================
     // CONSTANTS - OCR Patterns
     // ========================================================================
@@ -114,71 +129,13 @@ public class AllianceMobilizationTask extends DelayedTask {
     }
 
     // ========================================================================
-    // CONSTANTS - Screen Coordinates
+    // Screen element locations - moved to screen/events/mobilization models
     // ========================================================================
-
-    /**
-     * Fixed screen coordinates for UI elements.
-     * All coordinates are specific to the Alliance Mobilization screen layout.
-     */
-    private static final class Coords {
-        // Attempts Counter (top of screen)
-        static final DTOPoint ATTEMPTS_COUNTER_TOP_LEFT = new DTOPoint(168, 528);
-        static final DTOPoint ATTEMPTS_COUNTER_BOTTOM_RIGHT = new DTOPoint(235, 565);
-
-        // Task Interaction Buttons
-        static final DTOPoint REFRESH_BUTTON = new DTOPoint(200, 805);
-        static final DTOPoint REFRESH_CONFIRM_BUTTON = new DTOPoint(510, 790);
-        static final DTOPoint ACCEPT_BUTTON = new DTOPoint(500, 805);
-        static final DTOPoint FREE_MISSION_CONFIRM = new DTOPoint(340, 780);
-        static final DTOPoint BACK_BUTTON = new DTOPoint(50, 50);
-
-        // Alliance Monuments Click Sequence
-        static final DTOPoint[] MONUMENT_CLICKS = {
-                new DTOPoint(366, 1014),
-                new DTOPoint(250, 870),
-                new DTOPoint(366, 1014),
-                new DTOPoint(154, 1002),
-                new DTOPoint(245, 483)
-        };
-
-        // Free Mission Expected Location
-        static final DTOPoint FREE_MISSION_EXPECTED = new DTOPoint(256, 527);
-
-        // Task Availability Timers (when no tasks available)
-        static final DTOPoint LEFT_TIMER_TOP_LEFT = new DTOPoint(162, 705);
-        static final DTOPoint LEFT_TIMER_BOTTOM_RIGHT = new DTOPoint(280, 743);
-        static final DTOPoint RIGHT_TIMER_TOP_LEFT = new DTOPoint(486, 705);
-        static final DTOPoint RIGHT_TIMER_BOTTOM_RIGHT = new DTOPoint(595, 743);
-    }
-
-    // ========================================================================
-    // CONSTANTS - Offsets for Detection
-    // ========================================================================
-
-    /**
-     * Relative offsets for detecting UI elements near reference points.
-     */
-    private static final class Offsets {
-        // Points Detection (relative to bonus indicator)
-        static final int POINTS_X = 112;
-        static final int POINTS_Y = 158;
-        static final int POINTS_WIDTH = 75;
-        static final int POINTS_HEIGHT = 34;
-
-        // Task Type Detection (proximity to bonus)
-        static final int TASK_TYPE_MAX_DELTA_X = 150;
-        static final int TASK_TYPE_MAX_DELTA_Y = 100;
-
-        // Running Task Detection (timer bar below bonus)
-        static final int RUNNING_TASK_X = -50;
-        static final int RUNNING_TASK_Y = 100;
-        static final int RUNNING_TASK_WIDTH = 300;
-        static final int RUNNING_TASK_HEIGHT = 150;
-
-        // Free Mission Position Tolerance
-        static final int FREE_MISSION_TOLERANCE = 50;
-    }
+    // Overview locations: overviewScreen. Task-details screen:
+    // taskDetailsScreen. Refresh-confirm popup:
+    // refreshConfirmDialog. Free-mission popup:
+    // freeMissionConfirmDialog. Monuments screen:
+    // monumentsScreen. Only non-location constants stay here.
 
     // ========================================================================
     // CONSTANTS - Limits and Retry Counts
@@ -189,18 +146,11 @@ public class AllianceMobilizationTask extends DelayedTask {
      */
     private static final class Limits {
         static final int MAX_NAVIGATION_ATTEMPTS = 3;
-        static final int MAX_TEMPLATE_SEARCH_RESULTS_TASK_TYPE = 5;
-        static final int MAX_TEMPLATE_SEARCH_RESULTS_120 = 2;
-        static final int MONUMENT_BACK_CLICKS_COUNT = 2;
     }
 
     // ========================================================================
     // CONSTANTS - Timing and Delays
     // ========================================================================
-
-    /**
-     * Timing constants for rescheduling and delays.
-     */
     private static final class Delays {
         static final int DEFAULT_COOLDOWN_SECONDS = 300; // 5 minutes
         static final int LONG_COOLDOWN_SECONDS = 1800; // 30 minutes
@@ -651,9 +601,10 @@ public class AllianceMobilizationTask extends DelayedTask {
      * @return AttemptStatus with remaining and total attempts, or null if OCR fails
      */
     private AttemptStatus readAttemptsCounter() {
+        DTOArea attemptsArea = overviewScreen.attemptsCounterArea();
+        logDebug("Attempts counter OCR region: " + attemptsArea.topLeft() + " to " + attemptsArea.bottomRight());
         String ocrResult = stringHelper.execute(
-                Coords.ATTEMPTS_COUNTER_TOP_LEFT,
-                Coords.ATTEMPTS_COUNTER_BOTTOM_RIGHT,
+                attemptsArea,
                 1,
                 300L,
                 null,
@@ -953,6 +904,35 @@ public class AllianceMobilizationTask extends DelayedTask {
         return new TaskSearchFilters(search200, search120, accept200, accept120);
     }
 
+    private TemplateSearchHelper.SearchConfig buildSearchConfigFromTemplateSpec(ScreenModels.TemplateSearchSpec spec, DTOArea area) {
+        TemplateSearchHelper.SearchConfig.Builder config = TemplateSearchHelper.SearchConfig.builder()
+                .withThreshold(spec.searchThreshold())
+                .withMaxAttempts(spec.maxSearchAttempts())
+                .withMaxResults(spec.maxSearchResults());
+        if (spec.searchDelayMs() > 0) {
+            config.withDelay(spec.searchDelayMs());
+        }
+        if (area != null) {
+            config.withArea(area);
+        }
+        return config.build();
+    }
+
+    private TemplateSearchHelper.SearchConfig searchConfigFromTemplateSpec(ScreenModels.TemplateSearchSpec spec) {
+        return buildSearchConfigFromTemplateSpec(spec, null);
+    }
+
+    private TemplateSearchHelper.SearchConfig searchConfigFromTemplateListSpec(ScreenModels.TemplateListSearchSpec spec) {
+        TemplateSearchHelper.SearchConfig.Builder config = TemplateSearchHelper.SearchConfig.builder()
+                .withThreshold(spec.searchThreshold())
+                .withMaxAttempts(spec.maxSearchAttempts())
+                .withMaxResults(spec.maxSearchResults());
+        if (spec.searchDelayMs() > 0) {
+            config.withDelay(spec.searchDelayMs());
+        }
+        return config.build();
+    }
+
     /**
      * Checks if any task is currently running.
      * 
@@ -969,12 +949,10 @@ public class AllianceMobilizationTask extends DelayedTask {
      */
     private boolean checkForRunningTasks(TaskSearchFilters filters) {
         if (filters.search200) {
+            ScreenModels.TemplateSearchSpec spec200 = overviewScreen.bonus200PercentSearchSpec();
             DTOImageSearchResult result200 = templateSearchHelper.searchTemplate(
-                    EnumTemplates.AM_200_PERCENT,
-                    SearchConfig.builder()
-                            .withThreshold(Thresholds.BONUS)
-                            .withMaxAttempts(1)
-                            .build());
+                    spec200.template(),
+                    searchConfigFromTemplateSpec(spec200));
 
             if (result200.isFound() && isTaskAlreadyRunning(result200.getPoint())) {
                 logInfo("Task at 200% is already running");
@@ -983,13 +961,10 @@ public class AllianceMobilizationTask extends DelayedTask {
         }
 
         if (filters.search120) {
+            ScreenModels.TemplateSearchSpec spec120 = overviewScreen.bonus120PercentSearchSpec();
             List<DTOImageSearchResult> results120 = templateSearchHelper.searchTemplates(
-                    EnumTemplates.AM_120_PERCENT,
-                    SearchConfig.builder()
-                            .withThreshold(Thresholds.BONUS)
-                            .withMaxAttempts(3)
-                            .withMaxResults(Limits.MAX_TEMPLATE_SEARCH_RESULTS_120)
-                            .build());
+                    spec120.template(),
+                    searchConfigFromTemplateSpec(spec120));
 
             if (results120 != null && !results120.isEmpty()) {
                 for (DTOImageSearchResult result120 : results120) {
@@ -1085,12 +1060,10 @@ public class AllianceMobilizationTask extends DelayedTask {
 
         logDebug("Searching for 200% bonus task...");
 
+        ScreenModels.TemplateSearchSpec spec200 = overviewScreen.bonus200PercentSearchSpec();
         DTOImageSearchResult result200 = templateSearchHelper.searchTemplate(
-                EnumTemplates.AM_200_PERCENT,
-                SearchConfig.builder()
-                        .withThreshold(Thresholds.BONUS)
-                        .withMaxAttempts(1)
-                        .build());
+                spec200.template(),
+                searchConfigFromTemplateSpec(spec200));
 
         if (!result200.isFound()) {
             logDebug("No 200% bonus task found");
@@ -1136,13 +1109,10 @@ public class AllianceMobilizationTask extends DelayedTask {
 
         logDebug("Searching for 120% bonus tasks (max 2 positions)...");
 
+        ScreenModels.TemplateSearchSpec spec120 = overviewScreen.bonus120PercentSearchSpec();
         List<DTOImageSearchResult> results120 = templateSearchHelper.searchTemplates(
-                EnumTemplates.AM_120_PERCENT,
-                SearchConfig.builder()
-                        .withThreshold(Thresholds.BONUS)
-                        .withMaxAttempts(3)
-                        .withMaxResults(Limits.MAX_TEMPLATE_SEARCH_RESULTS_120)
-                        .build());
+                spec120.template(),
+                searchConfigFromTemplateSpec(spec120));
 
         if (results120 == null || results120.isEmpty()) {
             logDebug("No 120% bonus tasks found");
@@ -1393,8 +1363,8 @@ public class AllianceMobilizationTask extends DelayedTask {
      * 
      * <p>
      * The cooldown is read from the appropriate mission area (left or right)
-     * based on the bonus location x-coordinate. The left mission uses coordinates
-     * (75, 712) to (299, 798), and the right mission uses (410, 712) to (627, 798).
+     * based on the bonus location x-coordinate. The left/right mission cooldown
+     * OCR regions are owned by {@link OverviewScreen#missionCooldownArea(DTOPoint)}.
      * 
      * @param bonusLocation location of the task's bonus indicator
      * @return cooldown in seconds until task can be refreshed again
@@ -1403,10 +1373,10 @@ public class AllianceMobilizationTask extends DelayedTask {
         tapPoint(bonusLocation);
         sleepTask(2000); // Wait for task details screen to load
 
-        tapPoint(Coords.REFRESH_BUTTON);
+        tapPoint(taskDetailsScreen.refreshButton());
         sleepTask(1500); // Wait for cooldown confirmation popup
 
-        tapPoint(Coords.REFRESH_CONFIRM_BUTTON);
+        tapPoint(refreshConfirmDialog.confirmButton());
         sleepTask(1500); // Wait for refresh to complete and return to overview
 
         int cooldownSeconds = readRefreshCooldownFromMission(bonusLocation);
@@ -1436,7 +1406,7 @@ public class AllianceMobilizationTask extends DelayedTask {
         tapPoint(bonusLocation);
         sleepTask(2000); // Wait for task details screen to load
 
-        tapPoint(Coords.ACCEPT_BUTTON);
+        tapPoint(taskDetailsScreen.acceptButton());
         sleepTask(1500); // Wait for acceptance to complete
     }
 
@@ -1462,19 +1432,12 @@ public class AllianceMobilizationTask extends DelayedTask {
     private int readPointsNearBonus(DTOPoint bonusLocation) {
         logDebug("Reading points near bonus location: " + bonusLocation);
 
-        DTOPoint topLeft = new DTOPoint(
-                bonusLocation.getX() + Offsets.POINTS_X,
-                bonusLocation.getY() + Offsets.POINTS_Y);
+        DTOArea pointsArea = overviewScreen.pointsOcrArea(bonusLocation);
 
-        DTOPoint bottomRight = new DTOPoint(
-                topLeft.getX() + Offsets.POINTS_WIDTH,
-                topLeft.getY() + Offsets.POINTS_HEIGHT);
-
-        logDebug("OCR area for points: " + topLeft + " to " + bottomRight);
+        logDebug("OCR area for points: " + pointsArea.topLeft() + " to " + pointsArea.bottomRight());
 
         String ocrResult = stringHelper.execute(
-                topLeft,
-                bottomRight,
+                pointsArea,
                 1,
                 300L,
                 null,
@@ -1534,36 +1497,11 @@ public class AllianceMobilizationTask extends DelayedTask {
     private EnumTemplates detectTaskTypeNearBonus(DTOPoint bonusLocation) {
         logDebug("Detecting task type near bonus location: " + bonusLocation);
 
-        EnumTemplates[] taskTypeTemplates = {
-                EnumTemplates.AM_BUILD_SPEEDUPS,
-                EnumTemplates.AM_BUY_PACKAGE,
-                EnumTemplates.AM_CHIEF_GEAR_CHARM,
-                EnumTemplates.AM_CHIEF_GEAR_SCORE,
-                EnumTemplates.AM_DEFEAT_BEASTS,
-                EnumTemplates.AM_FIRE_CRYSTAL,
-                EnumTemplates.AM_GATHER_RESOURCES,
-                EnumTemplates.AM_HERO_GEAR_STONE,
-                EnumTemplates.AM_MYTHIC_SHARD,
-                EnumTemplates.AM_RALLY,
-                EnumTemplates.AM_TRAIN_TROOPS,
-                EnumTemplates.AM_TRAINING_SPEEDUPS,
-                EnumTemplates.AM_USE_GEMS,
-                EnumTemplates.AM_USE_SPEEDUPS,
-                EnumTemplates.AM_LEARN_SPEEDUPS,
-                EnumTemplates.AM_EXPERT_BOOKS,
-                EnumTemplates.AM_EXPERT_SIGILS,
-                EnumTemplates.AM_PETS_ADVANCEMENT,
-                EnumTemplates.AM_PETS_REFINEMENT
-        };
-
-        for (EnumTemplates template : taskTypeTemplates) {
+        ScreenModels.TemplateListSearchSpec taskTypeDetection = overviewScreen.taskTypeDetectionSearchSpec();
+        for (EnumTemplates template : taskTypeDetection.templates()) {
             List<DTOImageSearchResult> results = templateSearchHelper.searchTemplates(
                     template,
-                    SearchConfig.builder()
-                            .withThreshold(Thresholds.TASK_TYPE)
-                            .withMaxAttempts(3)
-                            .withMaxResults(Limits.MAX_TEMPLATE_SEARCH_RESULTS_TASK_TYPE)
-                            .build());
+                    searchConfigFromTemplateListSpec(taskTypeDetection));
 
             if (results != null && !results.isEmpty()) {
                 for (DTOImageSearchResult result : results) {
@@ -1575,13 +1513,13 @@ public class AllianceMobilizationTask extends DelayedTask {
                             + deltaY + "px");
 
                     // Check if this match is close enough to the bonus indicator
-                    if (deltaX < Offsets.TASK_TYPE_MAX_DELTA_X && deltaY < Offsets.TASK_TYPE_MAX_DELTA_Y) {
+                    if (deltaX < overviewScreen.taskTypeMaxDeltaX() && deltaY < overviewScreen.taskTypeMaxDeltaY()) {
                         logInfo("Detected task type: " + template.name() + " at " + result.getPoint() +
                                 " (deltaX=" + deltaX + "px, deltaY=" + deltaY + "px)");
                         return template;
                     } else {
-                        logDebug("Too far from bonus (max: deltaX=" + Offsets.TASK_TYPE_MAX_DELTA_X +
-                                "px, deltaY=" + Offsets.TASK_TYPE_MAX_DELTA_Y + "px)");
+                        logDebug("Too far from bonus (max: deltaX=" + overviewScreen.taskTypeMaxDeltaX() +
+                                "px, deltaY=" + overviewScreen.taskTypeMaxDeltaY() + "px)");
                     }
                 }
             }
@@ -1610,22 +1548,13 @@ public class AllianceMobilizationTask extends DelayedTask {
     private boolean isTaskAlreadyRunning(DTOPoint bonusLocation) {
         logDebug("Checking if task is already running near: " + bonusLocation);
 
-        DTOPoint searchTopLeft = new DTOPoint(
-                bonusLocation.getX() + Offsets.RUNNING_TASK_X,
-                bonusLocation.getY() + Offsets.RUNNING_TASK_Y);
+        DTOArea searchArea = overviewScreen.runningTaskSearchArea(bonusLocation);
 
-        DTOPoint searchBottomRight = new DTOPoint(
-                searchTopLeft.getX() + Offsets.RUNNING_TASK_WIDTH,
-                searchTopLeft.getY() + Offsets.RUNNING_TASK_HEIGHT);
+        ScreenModels.TemplateSearchSpec runningTaskSpec = overviewScreen.runningTaskBarSearchSpec();
 
         DTOImageSearchResult barResult = templateSearchHelper.searchTemplate(
-                EnumTemplates.AM_BAR_X,
-                SearchConfig.builder()
-                        .withThreshold(Thresholds.RUNNING)
-                        .withMaxAttempts(1)
-                        .withDelay(100L)
-                        .withArea(new DTOArea(searchTopLeft, searchBottomRight))
-                        .build());
+                runningTaskSpec.template(),
+                buildSearchConfigFromTemplateSpec(runningTaskSpec, searchArea));
 
         if (barResult.isFound()) {
             logInfo("Timer bar detected at " + barResult.getPoint() + " - task is already running");
@@ -1699,8 +1628,8 @@ public class AllianceMobilizationTask extends DelayedTask {
      * <p>
      * <b>Mission Area Division:</b>
      * <ul>
-     * <li>Left mission: x < 360, coordinates (75, 712) to (299, 798)</li>
-     * <li>Right mission: x >= 360, coordinates (410, 712) to (627, 798)</li>
+     * <li>Left mission: bonus x < 360, OCR region {@link OverviewScreen#leftMissionCooldownArea()}</li>
+     * <li>Right mission: bonus x >= 360, OCR region {@link OverviewScreen#rightMissionCooldownArea()}</li>
      * </ul>
      * 
      * <p>
@@ -1716,8 +1645,8 @@ public class AllianceMobilizationTask extends DelayedTask {
      * <p>
      * <b>Mission Area Division:</b>
      * <ul>
-     * <li>Left mission: x < 360, coordinates (75, 712) to (299, 798)</li>
-     * <li>Right mission: x >= 360, coordinates (410, 712) to (627, 798)</li>
+     * <li>Left mission: bonus x < 360, OCR region {@link OverviewScreen#leftMissionCooldownArea()}</li>
+     * <li>Right mission: bonus x >= 360, OCR region {@link OverviewScreen#rightMissionCooldownArea()}</li>
      * </ul>
      * 
      * <p>
@@ -1732,24 +1661,10 @@ public class AllianceMobilizationTask extends DelayedTask {
      * @return cooldown in seconds, or DEFAULT_COOLDOWN_SECONDS if OCR fails
      */
     private int readRefreshCooldownFromMission(DTOPoint bonusLocation) {
-        // Determine which mission area (left or right) based on bonus location
-        DTOPoint topLeft;
-        DTOPoint bottomRight;
-        String missionSide;
+        DTOArea cooldownArea = overviewScreen.missionCooldownArea(bonusLocation);
+        String missionSide = overviewScreen.missionSideName(bonusLocation);
 
-        if (bonusLocation.getX() < 360) {
-            // Left mission
-            topLeft = new DTOPoint(75, 712);
-            bottomRight = new DTOPoint(299, 798);
-            missionSide = "Left";
-        } else {
-            // Right mission
-            topLeft = new DTOPoint(410, 712);
-            bottomRight = new DTOPoint(627, 798);
-            missionSide = "Right";
-        }
-
-        logDebug("Reading refresh cooldown from " + missionSide + " mission area: " + topLeft + " to " + bottomRight);
+        logDebug("Reading refresh cooldown from " + missionSide + " mission area: " + cooldownArea.topLeft() + " to " + cooldownArea.bottomRight());
         sleepTask(500); // Wait for popup to close and cooldown to appear
 
         DTOTesseractSettings timeSettings = DTOTesseractSettings.builder()
@@ -1761,8 +1676,7 @@ public class AllianceMobilizationTask extends DelayedTask {
                 .build();
 
         Duration cooldownTime = durationHelper.execute(
-                topLeft,
-                bottomRight,
+                cooldownArea,
                 3, // 3 retries
                 200L, // 200ms delay between retries
                 timeSettings,
@@ -1802,13 +1716,11 @@ public class AllianceMobilizationTask extends DelayedTask {
         logDebug("Reading task availability timers from empty task slots...");
 
         int leftTimerSeconds = readTimerFromRegion(
-                Coords.LEFT_TIMER_TOP_LEFT,
-                Coords.LEFT_TIMER_BOTTOM_RIGHT,
+                overviewScreen.leftTaskAvailabilityTimerArea(),
                 "Left");
 
         int rightTimerSeconds = readTimerFromRegion(
-                Coords.RIGHT_TIMER_TOP_LEFT,
-                Coords.RIGHT_TIMER_BOTTOM_RIGHT,
+                overviewScreen.rightTaskAvailabilityTimerArea(),
                 "Right");
 
         if (leftTimerSeconds > 0 && rightTimerSeconds > 0) {
@@ -1850,7 +1762,7 @@ public class AllianceMobilizationTask extends DelayedTask {
      * @param timerName   descriptive name for logging (e.g., "Left", "Right")
      * @return timer value in seconds, or 0 if OCR fails
      */
-    private int readTimerFromRegion(DTOPoint topLeft, DTOPoint bottomRight, String timerName) {
+    private int readTimerFromRegion(DTOArea timerArea, String timerName) {
         DTOTesseractSettings timeSettings = DTOTesseractSettings.builder()
                 .setPageSegMode(DTOTesseractSettings.PageSegMode.SINGLE_LINE)
                 .setOcrEngineMode(DTOTesseractSettings.OcrEngineMode.LSTM)
@@ -1858,8 +1770,7 @@ public class AllianceMobilizationTask extends DelayedTask {
                 .build();
 
         Duration cooldownTime = durationHelper.execute(
-                topLeft,
-                bottomRight,
+                timerArea,
                 3, // 3 retries
                 200L, // 200ms delay between retries
                 timeSettings,
@@ -1898,12 +1809,11 @@ public class AllianceMobilizationTask extends DelayedTask {
     private void checkAndCollectCompletedTasks() {
         logDebug("Checking for completed tasks to collect rewards...");
 
+        ScreenModels.TemplateSearchSpec completedSpec = overviewScreen.completedIndicatorSearchSpec();
+
         DTOImageSearchResult completedResult = templateSearchHelper.searchTemplate(
-                EnumTemplates.AM_COMPLETED,
-                SearchConfig.builder()
-                        .withThreshold(Thresholds.COMPLETED)
-                        .withMaxAttempts(1)
-                        .build());
+                completedSpec.template(),
+                searchConfigFromTemplateSpec(completedSpec));
 
         if (completedResult.isFound()) {
             logInfo("Completed task found at " + completedResult.getPoint() + " - collecting rewards");
@@ -1933,12 +1843,11 @@ public class AllianceMobilizationTask extends DelayedTask {
     private void checkAndUseFreeMission() {
         logDebug("Checking for free mission button...");
 
+        ScreenModels.TemplateSearchSpec freeMissionSpec = overviewScreen.freeMissionButtonSearchSpec();
+
         DTOImageSearchResult freeMissionResult = templateSearchHelper.searchTemplate(
-                EnumTemplates.AM_PLUS_1_FREE_MISSION,
-                SearchConfig.builder()
-                        .withThreshold(Thresholds.FREE_MISSION)
-                        .withMaxAttempts(1)
-                        .build());
+                freeMissionSpec.template(),
+                searchConfigFromTemplateSpec(freeMissionSpec));
 
         if (!freeMissionResult.isFound()) {
             logDebug("No free mission button found");
@@ -1946,22 +1855,22 @@ public class AllianceMobilizationTask extends DelayedTask {
         }
 
         DTOPoint location = freeMissionResult.getPoint();
-        int deltaX = Math.abs(location.getX() - Coords.FREE_MISSION_EXPECTED.getX());
-        int deltaY = Math.abs(location.getY() - Coords.FREE_MISSION_EXPECTED.getY());
+        int deltaX = Math.abs(location.getX() - overviewScreen.freeMissionExpectedPoint().getX());
+        int deltaY = Math.abs(location.getY() - overviewScreen.freeMissionExpectedPoint().getY());
 
-        if (deltaX <= Offsets.FREE_MISSION_TOLERANCE && deltaY <= Offsets.FREE_MISSION_TOLERANCE) {
+        if (deltaX <= overviewScreen.freeMissionTolerance() && deltaY <= overviewScreen.freeMissionTolerance()) {
             logInfo("Free mission button found at " + location + " (near expected position) - using it");
             tapPoint(location);
             sleepTask(1500); // Wait for confirmation popup
 
-            logInfo("Clicking confirm at: " + Coords.FREE_MISSION_CONFIRM);
-            tapPoint(Coords.FREE_MISSION_CONFIRM);
+            logInfo("Clicking confirm at: " + freeMissionConfirmDialog.confirmButton());
+            tapPoint(freeMissionConfirmDialog.confirmButton());
             sleepTask(1500); // Wait for confirmation to complete
 
             logInfo("Free mission used successfully");
         } else {
             logDebug("Free mission button found at " + location +
-                    " but too far from expected position " + Coords.FREE_MISSION_EXPECTED + ", skipping");
+                    " but too far from expected position " + overviewScreen.freeMissionExpectedPoint() + ", skipping");
         }
     }
 
@@ -1986,12 +1895,11 @@ public class AllianceMobilizationTask extends DelayedTask {
     private void checkAndUseAllianceMonuments() {
         logDebug("Checking for Alliance Monuments button...");
 
+        ScreenModels.TemplateSearchSpec monumentsOpenSpec = overviewScreen.monumentsOpenButtonSearchSpec();
+
         DTOImageSearchResult monumentsResult = templateSearchHelper.searchTemplate(
-                EnumTemplates.AM_ALLIANCE_MONUMENTS,
-                SearchConfig.builder()
-                        .withThreshold(Thresholds.MONUMENTS)
-                        .withMaxAttempts(1)
-                        .build());
+                monumentsOpenSpec.template(),
+                searchConfigFromTemplateSpec(monumentsOpenSpec));
 
         if (!monumentsResult.isFound()) {
             logDebug("No Alliance Monuments button found");
@@ -2008,18 +1916,21 @@ public class AllianceMobilizationTask extends DelayedTask {
         processMonumentImageRecognition();
 
         // Click through the 5 fixed monument positions
-        for (int i = 0; i < Coords.MONUMENT_CLICKS.length; i++) {
-            logInfo("Clicking monument position " + (i + 1) + "/" + Coords.MONUMENT_CLICKS.length + " at: " +
-                    Coords.MONUMENT_CLICKS[i]);
-            tapPoint(Coords.MONUMENT_CLICKS[i]);
+        List<DTOPoint> monumentClickPoints = monumentsScreen.monumentClickPoints();
+        for (int i = 0; i < monumentClickPoints.size(); i++) {
+            DTOPoint monumentPoint = monumentClickPoints.get(i);
+            logInfo("Clicking monument position " + (i + 1) + "/" + monumentClickPoints.size() + " at: " +
+                    monumentPoint);
+            tapPoint(monumentPoint);
             sleepTask(i < 2 ? 1000 : 500); // Longer delay for first 2 clicks
         }
 
         // Click back button twice to close monuments screen
-        for (int i = 1; i <= Limits.MONUMENT_BACK_CLICKS_COUNT; i++) {
-            logInfo("Clicking back button (" + i + "/" + Limits.MONUMENT_BACK_CLICKS_COUNT + ") at: "
-                    + Coords.BACK_BUTTON);
-            tapPoint(Coords.BACK_BUTTON);
+        int backClicksCount = monumentsScreen.backClicksCount();
+        for (int i = 1; i <= backClicksCount; i++) {
+            logInfo("Clicking back button (" + i + "/" + backClicksCount + ") at: "
+                    + monumentsScreen.backButton());
+            tapPoint(monumentsScreen.backButton());
             sleepTask(500); // Wait for screen transition
         }
 

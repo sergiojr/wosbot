@@ -338,8 +338,7 @@ public class StaminaHelper {
      */
     public long parseTravelTime() {
         Duration marchingTime = durationHelper.execute(
-                CommonGameAreas.TRAVEL_TIME_OCR_AREA.topLeft(),
-                CommonGameAreas.TRAVEL_TIME_OCR_AREA.bottomRight(),
+                CommonGameAreas.TRAVEL_TIME_OCR_AREA,
                 3, // Max retry attempts
                 200L, // Delay between retries
                 CommonOCRSettings.TRAVEL_TIME_SETTINGS,

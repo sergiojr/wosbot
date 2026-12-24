@@ -1,0 +1,13 @@
+{
+  "coords": {
+    "monumentClickPoint1": { "type": "point", "x": 366, "y": 1014 },
+    "monumentClickPoint2": { "type": "point", "x": 250, "y": 870 },
+    "monumentClickPoint3": { "type": "point", "x": 366, "y": 1014 },
+    "monumentClickPoint4": { "type": "point", "x": 154, "y": 1002 },
+    "monumentClickPoint5": { "type": "point", "x": 245, "y": 483 },
+    "monumentBackButton": { "type": "point", "x": 50, "y": 50 }
+  },
+  "backClicks": 2,
+  "clickPoints": ["monumentClickPoint1", "monumentClickPoint2", "monumentClickPoint3", "monumentClickPoint4", "monumentClickPoint5"],
+  "backButton": "monumentBackButton"
+}

@@ -1,0 +1,26 @@
+{
+  "coords": {
+    "attemptsCounterArea": { "type": "area", "topLeft": [168, 528], "bottomRight": [235, 565] },
+    "freeMissionExpectedPoint": { "type": "point", "x": 256, "y": 527 },
+    "leftTaskAvailabilityTimerArea": { "type": "area", "topLeft": [162, 705], "bottomRight": [280, 743] },
+    "rightTaskAvailabilityTimerArea": { "type": "area", "topLeft": [486, 705], "bottomRight": [595, 743] },
+    "leftMissionCooldownArea": { "type": "area", "topLeft": [75, 712], "bottomRight": [299, 798] },
+    "rightMissionCooldownArea": { "type": "area", "topLeft": [410, 712], "bottomRight": [627, 798] }
+  },
+  "freeMissionTolerance": 50,
+  "missionAreaSplitX": 360,
+  "templateSearches": {
+    "bonus200Percent": { "template": "AM_200_PERCENT", "threshold": 85, "maxAttempts": 1 },
+    "bonus120Percent": { "template": "AM_120_PERCENT", "threshold": 85, "maxAttempts": 3, "maxResults": 2 },
+    "taskTypeDetection": { "templates": ["AM_BUILD_SPEEDUPS", "AM_BUY_PACKAGE", "AM_CHIEF_GEAR_CHARM", "AM_CHIEF_GEAR_SCORE", "AM_DEFEAT_BEASTS", "AM_FIRE_CRYSTAL", "AM_GATHER_RESOURCES", "AM_HERO_GEAR_STONE", "AM_MYTHIC_SHARD", "AM_RALLY", "AM_TRAIN_TROOPS", "AM_TRAINING_SPEEDUPS", "AM_USE_GEMS", "AM_USE_SPEEDUPS", "AM_LEARN_SPEEDUPS", "AM_EXPERT_BOOKS", "AM_EXPERT_SIGILS", "AM_PETS_ADVANCEMENT", "AM_PETS_REFINEMENT"], "threshold": 85, "maxAttempts": 3, "maxResults": 5 },
+    "runningTaskBar": { "template": "AM_BAR_X", "threshold": 85, "maxAttempts": 1, "delayMs": 100 },
+    "completedIndicator": { "template": "AM_COMPLETED", "threshold": 85, "maxAttempts": 1 },
+    "freeMissionButton": { "template": "AM_PLUS_1_FREE_MISSION", "threshold": 90, "maxAttempts": 1 },
+    "monumentsOpenButton": { "template": "AM_ALLIANCE_MONUMENTS", "threshold": 94, "maxAttempts": 1 }
+  },
+  "offsets": {
+    "pointsOcr": { "x": 112, "y": 158, "width": 75, "height": 34 },
+    "taskType": { "maxDeltaX": 150, "maxDeltaY": 100 },
+    "runningTask": { "x": -50, "y": 100, "width": 300, "height": 150 }
+  }
+}

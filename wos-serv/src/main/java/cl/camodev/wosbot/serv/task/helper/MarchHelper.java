@@ -173,8 +173,7 @@ public class MarchHelper {
         
         // Check if flag is locked
         String flagStatus = stringHelper.execute(
-                CommonGameAreas.FLAG_UNLOCK_TEXT_OCR.topLeft(),
-                CommonGameAreas.FLAG_UNLOCK_TEXT_OCR.bottomRight(),
+                CommonGameAreas.FLAG_UNLOCK_TEXT_OCR,
                 3,      // Max retry attempts
                 200L,   // Delay between retries
                 null,   // Use default OCR settings

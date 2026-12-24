@@ -546,8 +546,7 @@ public class PetSkillsTask extends DelayedTask {
      */
     private Duration readSkillCooldown(DTOArea area) {
         return durationHelper.execute(
-                area.topLeft(),
-                area.bottomRight(),
+                area,
                 5, // Max retries
                 200L, // Retry delay in ms
                 COOLDOWN_OCR_SETTINGS,

@@ -1,0 +1,8 @@
+{
+  "coords": {
+    "taskDetailsRefreshButton": { "type": "point", "x": 200, "y": 805 },
+    "taskDetailsAcceptButton": { "type": "point", "x": 500, "y": 805 }
+  },
+  "refreshButton": "taskDetailsRefreshButton",
+  "acceptButton": "taskDetailsAcceptButton"
+}
