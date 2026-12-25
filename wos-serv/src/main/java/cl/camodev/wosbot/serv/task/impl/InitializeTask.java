@@ -160,12 +160,8 @@ public class InitializeTask extends DelayedTask {
 	 * the game and waits for it to start.
 	 */
 	private void ensureGameRunning() {
-		if (!emuManager.isPackageRunning(EMULATOR_NUMBER, EmulatorManager.GAME.getPackageName())) {
-			logInfo("Whiteout Survival is not running. Launching the game...");
-			emuManager.launchApp(EMULATOR_NUMBER, EmulatorManager.GAME.getPackageName());
-			sleepTask(10000); // Wait for game to launch
-		} else {
-			logInfo("Whiteout Survival is already running.");
+		if (!ensureGameInForeground()) {
+			logInfo("Whiteout Survival is already active on screen.");
 		}
 	}
 
@@ -199,6 +195,17 @@ public class InitializeTask extends DelayedTask {
 		boolean homeScreenFound = false;
 
 		while (attempts < MAX_HOME_SCREEN_ATTEMPTS) {
+			attempts++; // One increment per iteration at the top (no per-branch duplication).
+			// Before each readiness check confirm the game is the active
+			// on-screen app. If it slipped to the background, bring it back
+			// instead of checking (the search would match the launcher, not
+			// the game). The foreground check relies on EmulatorManager
+			// .isPackageRunning, which verifies the package owns the focused
+			// window via dumpsys (mCurrentFocus/mFocusedApp/mResumedActivity).
+			if (ensureGameInForeground()) {
+				continue;
+			}
+
 			if (searchForHomeScreen()) {
 				homeScreenFound = true;
 				logInfo("Home screen found.");
@@ -210,7 +217,6 @@ public class InitializeTask extends DelayedTask {
 			logWarning("Home screen not found. Waiting 5 seconds before retrying...");
 			tapBackButton(); // Try to dismiss any overlays
 			sleepTask(5000); // Wait before retry
-			attempts++;
 		}
 
 		if (!homeScreenFound) {
@@ -218,6 +224,38 @@ public class InitializeTask extends DelayedTask {
 		} else {
 			handleInitializationSuccess();
 		}
+	}
+
+	/**
+	 * Makes sure Whiteout Survival is the active on-screen app.
+	 *
+	 * <p>
+	 * Single source of truth for the check+launch+settle logic. When the game
+	 * is not the focused package on the emulator (background or not running),
+	 * it is brought back to the foreground by launching it; the caller is told
+	 * to skip the readiness check for this iteration and retry. The foreground
+	 * check relies on EmulatorManager.isPackageRunning, which verifies the
+	 * package owns the focused window via dumpsys
+	 * (mCurrentFocus/mFocusedApp/mResumedActivity).
+	 * </p>
+	 *
+	 * <p>
+	 * Used both by the init step ({@link #ensureGameRunning()}) and by the
+	 * readiness loop ({@link #waitForHomeScreen()}).
+	 * </p>
+	 *
+	 * @return true if the game had to be (re)launched to reach the foreground
+	 *         (caller should skip the readiness check for this iteration and
+	 *         retry), false if the game was already the active on-screen app
+	 */
+	private boolean ensureGameInForeground() {
+		if (emuManager.isPackageRunning(EMULATOR_NUMBER, EmulatorManager.GAME.getPackageName())) {
+			return false;
+		}
+		logWarning("Whiteout Survival is not active on screen. Launching the game...");
+		emuManager.launchApp(EMULATOR_NUMBER, EmulatorManager.GAME.getPackageName());
+		sleepTask(10000); // Wait for the game to settle on screen
+		return true;
 	}
 
 	/**
